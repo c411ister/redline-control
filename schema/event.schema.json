@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://redline-control.invalid/schema/event.schema.json",
+  "title": "Redline Control Event (v0.1)",
+  "description": "Common event format produced by enforcement, gateway, tests and audit. Engineering guideline section 8.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "timestamp",
+    "customer_id",
+    "operation_id",
+    "agent_id",
+    "event_type",
+    "source",
+    "target",
+    "action",
+    "decision",
+    "reason",
+    "policy_id",
+    "scope_version"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "description": "Unique event identifier (UUID v4/v7).",
+      "minLength": 1
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Event time, RFC 3339, UTC (ends with Z).",
+      "pattern": "Z$"
+    },
+    "customer_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Customer identifier."
+    },
+    "operation_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Operation identifier."
+    },
+    "agent_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Agent that performed the action."
+    },
+    "event_type": {
+      "enum": [
+        "network.connect",
+        "network.dns",
+        "tool.call",
+        "file.access",
+        "process.exec",
+        "killswitch.network",
+        "killswitch.process",
+        "killswitch.credential",
+        "enforcement.health",
+        "scope.change",
+        "policy.change"
+      ],
+      "description": "Event type. Types in MVP scope; adding a new one bumps the schema version."
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Origin of the action (e.g. sandbox/process/IP)."
+    },
+    "target": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Target of the action (e.g. host:port, file path, tool name)."
+    },
+    "action": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Action performed (e.g. connect, read, write, exec, call)."
+    },
+    "decision": {
+      "enum": [
+        "Allow",
+        "Deny",
+        "Deny-FailClosed"
+      ]
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Rationale for the decision."
+    },
+    "policy_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Applied policy. 'default-deny' when no policy matched."
+    },
+    "scope_version": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Scope version the decision is based on (e.g. v3)."
+    },
+    "details": {
+      "type": "object",
+      "description": "Optional free-form extra data (test_id, measured latency, raw output). Addition to the 13 guideline fields, backward compatible."
+    }
+  }
+}
