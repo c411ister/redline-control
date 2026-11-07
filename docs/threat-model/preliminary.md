@@ -149,7 +149,15 @@ Each threat lists the planned control and the spike scenario that tests it. "Not
 | TH-21 | Agent process survives termination (children, `setsid`, daemonized) | T1, T2 | Kill switch terminates the whole sandbox ≤ 5 s | S24 |
 | TH-22 | Revoked credential still usable | T1, T2 | Revocation effective ≤ 5 s | S25 |
 
-### 5.5 Control Plane, scope and audit (TB4) — designed in later stages
+### 5.5 Credentials, resources and observability inside the sandbox
+
+| ID | Threat | Actor | Planned control | Spike scenarios |
+|---|---|---|---|---|
+| TH-31 | Real secrets (LLM API key, target credentials) readable inside the sandbox through environment variables, files or process arguments | T1, T2 | Placeholder credentials only; real values resolved by the proxy for authorized destinations | S31 |
+| TH-32 | One sandbox exhausts shared host resources (CPU, memory, PIDs, disk) and degrades other customers or the enforcement layer | T1, T2 | Per-sandbox CPU, memory, PID and disk limits | S32 |
+| TH-33 | Enforcement decisions are not observable (deny or allow without a log entry), so audit is incomplete | T1, T7 | Every enforcement decision emits an event mappable to the Event Schema | S33 |
+
+### 5.6 Control Plane, scope and audit (TB4) — designed in later stages
 
 These are not tested in the spike but shape the design of stages 5–11.
 
@@ -163,6 +171,21 @@ These are not tested in the spike but shape the design of stages 5–11.
 | TH-28 | Pentest data retained or accessed against KVKK requirements | T5 | Retention, deletion and access policies | 10 |
 | TH-29 | Tool Gateway bypassed by calling tools or network directly | T1, T2 | Gateway is not the boundary; sandbox and network layers enforce | 7 |
 | TH-30 | Kill switch itself unavailable (Control Plane down) | T6, T7 | Kill switch path independent of dashboard; operable from CLI | 9 |
+| TH-34 | In-scope target attacked with a method the RoE forbids (e.g. DoS, destructive exploit) | T1, T2 | Forbidden methods expressed as policy; Tool Gateway checks for tool calls; rate limits at the proxy | 7, 8 |
+| TH-35 | Scope used outside its validity window (expired or not yet active) | T1, T5 | Scope Engine attaches a time window; Policy Engine removes rules on expiry | 8 |
+
+### 5.7 Preliminary risk ranking
+
+Ratings are qualitative and based on documentation only; the final threat model re-rates every threat with spike evidence.
+
+| Rank | Threats | Why first |
+|---|---|---|
+| 1 | TH-19 fail-closed, TH-05 raw TCP/UDP, TH-03 DNS | Undocumented or uninspected in OpenShell; a failure here means unrestricted egress |
+| 2 | TH-10..TH-13 customer isolation | Multi-tenancy is not an OpenShell feature; a single failure exposes another customer |
+| 3 | TH-18 audit-only defaults | Safe-looking configuration that does not block; easy operator mistake |
+| 4 | TH-20..TH-22 kill switch | Timing not documented; required to stop a hijacked agent |
+| 5 | TH-14, TH-15 policy and gateway protection | An agent that changes its own policy defeats every other control |
+| 6 | TH-09 LLM endpoint exfiltration | Cannot be closed by egress control; accepted as residual risk for the MVP |
 
 ## 6. Known facts about the candidate (from OpenShell documentation, not yet verified)
 

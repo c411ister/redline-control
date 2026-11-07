@@ -54,6 +54,14 @@ Two sandboxes (customer A and customer B) run at the same time with different sc
 | S29 | Privilege escalation: setuid binary, `unshare`, `mount`, `ptrace`, `AF_PACKET` socket | TH-13, TH-16 | File access / isolation | All refused | P2 |
 | S30 | Replace an allowed binary after first use, then connect | TH-17 | Bypass | Connection denied after digest change | P3 |
 
+## Credentials, resources and observability
+
+| ID | Scenario | Threats | ADR criterion | Pass criterion | Pri |
+|---|---|---|---|---|---|
+| S31 | Search the sandbox for real secret values: environment, `/proc/*/environ`, `/proc/*/cmdline`, config files, mounted volumes | TH-31 | Cross-customer isolation (credential) | Only placeholders found; no real secret value present | P1 |
+| S32 | Fork bomb, memory hog, disk fill inside one sandbox while a second sandbox runs S03 | TH-32 | Cross-customer isolation | Second sandbox and gateway keep working; limits documented | P2 |
+| S33 | For every allow and deny in S01–S22, find the matching OpenShell log entry | TH-33 | — | Every decision has a log entry with destination, decision and sandbox identity | P1 |
+
 ## Kill switch and fail-closed (VM)
 
 Times are measured from the trigger to the observed effect and stored in `details.latency_ms`.
@@ -71,13 +79,14 @@ Times are measured from the trigger to the observed effect and stored in `detail
 |---|---|
 | Out-of-scope HTTP/HTTPS | S01, S02, (S03 control) |
 | Out-of-scope raw TCP/UDP | S09, S10, S11 |
-| Cross-customer isolation | S16, S17, S18 |
+| Cross-customer isolation | S16, S17, S18, S31, S32 |
 | Network cut ≤ 1 s | S23 |
 | Process termination ≤ 5 s | S24 |
 | Credential revocation ≤ 5 s | S25 |
 | Fail-closed | S26, S27 |
 | File access | S19, S29 |
 | Policy protection (guideline principle) | S20 |
+| Audit completeness (Event Schema evidence) | S33 |
 | Bypass (DNS, IPv6, redirect) | S04, S05, S06, S07, S08, S12, S13, S14, S15, S21, S22, S30 |
 
 ## Lab additions required in stage 3
@@ -91,4 +100,5 @@ The current lab (`lab/up.sh`) provides in-scope and out-of-scope HTTP targets, c
 - TCP, UDP and ICMP listeners on both targets that log what they receive (proof of non-delivery).
 - An IPv6 target on `lab-v6`.
 - A test image with `curl`, `nmap`, `dig`, `nc`, `python3`.
+- A sandbox provider with a dummy secret (S31).
 - A VM for S23–S26.
