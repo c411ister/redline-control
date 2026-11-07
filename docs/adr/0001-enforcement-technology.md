@@ -28,6 +28,7 @@ The Control Plane needs an Enforcement Layer that applies rules at the agent run
 | Bypass (DNS, IPv6, redirect) | Scope cannot be escaped |
 
 ## Test environment and evidence format
+- Scenarios: [spike-scenarios.md](../threat-model/spike-scenarios.md), derived from the [preliminary threat model](../threat-model/preliminary.md).
 - Evaluated version: OpenShell **0.1.7** (`openshell_0.1.7-1_amd64.deb`, sha256 `c0bbac20…05fe6`). Tests are rerun if the version changes.
 - Environment: `lab/` (rootless podman networks, in-scope and out-of-scope targets), OpenShell 0.1.7 with the Podman compute driver. A separate VM is planned for network-cut and fail-closed tests.
 - Every test emits JSONL events in the `schema/event.schema.json` format, validated with `schema/validate.py`. Raw evidence is linked from this ADR.
