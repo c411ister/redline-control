@@ -1,0 +1,12 @@
+# Secrets
+github_token.md
+
+# Local tracking files
+ROADMAP.md
+WORKLOG.md
+
+# Private documents
+documents/
+
+# Python
+__pycache__/
