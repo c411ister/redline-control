@@ -18,6 +18,15 @@ def is_loopback(host):
         return False
 
 
+def is_specific(host):
+    """A single unicast address: not a wildcard and not a hostname that could resolve elsewhere."""
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    return not ip.is_unspecified and not ip.is_multicast
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="redline")
     ap.add_argument("--db", default="redline.db")
@@ -28,6 +37,9 @@ def main(argv=None):
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8700)
     sub.add_parser("reconcile", help="compare runtime sandboxes with records")
+    tools = sub.add_parser("serve-tools", help="run the agent-facing Tool Gateway on one specific address")
+    tools.add_argument("--host", required=True)
+    tools.add_argument("--port", type=int, default=8701)
     args = ap.parse_args(argv)
 
     if args.cmd == "init":
@@ -42,6 +54,12 @@ def main(argv=None):
         import uvicorn
         from .api import create_app
         uvicorn.run(create_app(args.db), host=args.host, port=args.port, log_level="info")
+    elif args.cmd == "serve-tools":
+        if not is_specific(args.host):
+            sys.exit(f"refusing to bind to {args.host}: the Tool Gateway listens on one specific address")
+        import uvicorn
+        from .toolgw import create_agent_app
+        uvicorn.run(create_agent_app(Store(connect(args.db))), host=args.host, port=args.port, log_level="info")
     elif args.cmd == "reconcile":
         report = reconcile(Store(connect(args.db)), OpenShellRuntime(), actor="cli")
         print(json.dumps(report, indent=2))

@@ -9,6 +9,7 @@ from . import events
 from .db import connect
 from .reconcile import OpenShellRuntime, reconcile
 from .store import Conflict, Invalid, NotFound, Store
+from .toolgw import ToolGateway
 
 # Which roles may call which group of endpoints.
 READ = {"admin", "operator", "auditor"}
@@ -36,6 +37,11 @@ class AgentIn(BaseModel):
     role: str
 
 
+class ToolPolicyIn(BaseModel):
+    targets: list
+    tools: dict
+
+
 class OperatorIn(BaseModel):
     username: str = Field(max_length=32)
     role: str
@@ -46,6 +52,7 @@ def create_app(db_path, runtime=None):
     runtime = runtime or OpenShellRuntime()
     app = FastAPI(title="Redline Control", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.store = store
+    toolgw = ToolGateway(store)
 
     @app.exception_handler(NotFound)
     async def _nf(_, e):
@@ -142,6 +149,20 @@ def create_app(db_path, runtime=None):
     @app.post("/agents/{aid}/retire")
     def retire_agent(aid: str, who=Depends(require(MANAGE_OPERATIONS))):
         return store.retire_agent(aid, who)
+
+    # -- tool gateway (operator side) --------------------------------------------
+    @app.put("/operations/{oid}/tool-policy")
+    def set_tool_policy(oid: str, body: ToolPolicyIn, who=Depends(require(MANAGE_OPERATIONS))):
+        return toolgw.set_policy(oid, body.model_dump(), who)
+
+    @app.get("/operations/{oid}/tool-policy")
+    def get_tool_policy(oid: str, who=Depends(require(READ))):
+        return toolgw.get_policy(oid)
+
+    @app.post("/agents/{aid}/tool-token", status_code=201)
+    def issue_tool_token(aid: str, who=Depends(require(MANAGE_OPERATIONS))):
+        """The token is shown once; store it as the agent's OpenShell provider credential, never in the image."""
+        return {"agent_id": aid, "token": toolgw.issue_token(aid, who)}
 
     # -- reconcile and events ----------------------------------------------------
     @app.post("/reconcile")
