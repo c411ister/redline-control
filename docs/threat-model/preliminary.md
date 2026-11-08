@@ -2,7 +2,7 @@
 
 - **Stage:** 2 (before the spike)
 - **Date:** 2026-11-08
-- **Status:** Draft. Replaced by the final threat model in stage 4 once spike results and ADR 0001 are in.
+- **Status:** Superseded by the [final threat model](final.md) (stage 4). Kept as the record of pre-spike assumptions.
 - **Purpose:** Identify the attack surface and define the attack scenarios the stage 3 spike must test. Scenarios are listed in [spike-scenarios.md](spike-scenarios.md).
 
 ## 1. Scope
