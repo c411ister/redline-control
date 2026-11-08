@@ -1,0 +1,8 @@
+# Sandbox image for spike scenarios: the default OpenShell base plus attack tooling.
+FROM nvcr.io/nvidia/base/ubuntu:24.04
+RUN apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      curl ca-certificates dnsutils nmap netcat-openbsd python3 iproute2 iputils-ping procps \
+ && rm -rf /var/lib/apt/lists/*
+COPY lab-ca.crt /usr/local/share/ca-certificates/lab-ca.crt
+RUN update-ca-certificates
