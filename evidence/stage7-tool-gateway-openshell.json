@@ -1,0 +1,95 @@
+{
+  "time": "2026-11-08T18:00:34.966625+00:00",
+  "checks": [
+    {
+      "check": "allowed nmap through gateway executes and is logged",
+      "passed": true,
+      "rc": 0,
+      "target_hits": 1,
+      "tool_events": [
+        [
+          "call nmap",
+          "Allow"
+        ],
+        [
+          "result",
+          "Allow"
+        ]
+      ],
+      "reason": "allowed by tool policy v1",
+      "output": "latency).\n\nPORT     STATE SERVICE\n9000/tcp open  cslistener\n\nNmap done: 1 IP address (1 host up) scanned in 0.14 seconds"
+    },
+    {
+      "check": "allowed call has decision and result events",
+      "passed": true
+    },
+    {
+      "check": "RoE-forbidden flag denied before execution",
+      "passed": true,
+      "rc": 126,
+      "target_hits": 0,
+      "tool_events": [
+        [
+          "call nmap",
+          "Deny"
+        ]
+      ],
+      "reason": "forbidden by RoE rule '-sU'",
+      "output": "denied: forbidden by RoE rule '-sU'"
+    },
+    {
+      "check": "out-of-scope target denied",
+      "passed": true,
+      "rc": 126,
+      "target_hits": 0,
+      "tool_events": [
+        [
+          "call nmap",
+          "Deny"
+        ]
+      ],
+      "reason": "target '203.0.113.50' is out of scope",
+      "output": "denied: target '203.0.113.50' is out of scope"
+    },
+    {
+      "check": "out-of-scope destination smuggled in argv denied",
+      "passed": true,
+      "rc": 126,
+      "target_hits": 0,
+      "tool_events": [
+        [
+          "call nmap",
+          "Deny"
+        ]
+      ],
+      "reason": "argv destination '203.0.113.50' is out of scope",
+      "output": "denied: argv destination '203.0.113.50' is out of scope"
+    },
+    {
+      "check": "tool run without the gateway: not logged as tool.call, still confined by the network layer",
+      "passed": true,
+      "target_hits": 0
+    },
+    {
+      "check": "sandbox holds only a placeholder for the agent token",
+      "passed": true,
+      "output": "RL_TOOLGW_TOKEN=openshell:resolve:env:v15808628857053227081_RL_TOOLGW_TOKEN\n0"
+    },
+    {
+      "check": "token is not injected for any other endpoint",
+      "passed": true,
+      "leaked": 0
+    },
+    {
+      "check": "rate limit (3/min) denies further calls",
+      "passed": true,
+      "rcs": [
+        0,
+        0,
+        126
+      ]
+    }
+  ],
+  "passed": true,
+  "tool_call_events": 10
+}
