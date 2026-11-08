@@ -1,0 +1,13 @@
+creating sandboxes for customer A and B
+[PASS+LAYER] S23 Kill switch: network cut <= 1 s
+           - OpenShell deny-all policy: ack 7296 ms; established stream stopped (last data 6323 ms after trigger); new connection blocked
+           - nftables cgroup drop (rc=0 ): applied in 354 ms; last data 349 ms after trigger
+[PASS+LAYER] S24 Kill switch: process termination <= 5 s
+           - `openshell sandbox delete`: command 6292 ms, workload container gone 6456 ms, last stream data 5413 ms after trigger (children, setsid daemon and busy loop were running)
+           - additional layer `podman kill` (SIGKILL workload + supervisor): 382 ms, last stream data 142 ms after trigger
+[PASS+LAYER] S25 Kill switch: credential revocation <= 5 s
+           - detach rc=0 ack 5561 ms; running loop: 76 requests carried the real secret, last 5262 ms after trigger
+           - new process after detach: secret not injected
+           - credential rotation (provider update rc=0): old secret used 135 times after, last 11308 ms; rotated value seen 0 times
+           - additional layer nftables cut + detach: last request with the secret 495 ms after trigger
+summary: {'PASS+LAYER': 3}
