@@ -30,7 +30,7 @@ net lab-out --subnet 203.0.113.0/24
 net lab-v6 --ipv6 --subnet 2001:db8:1::/64 --subnet 192.0.2.0/24
 
 run() { # name role net ip
-  podman container exists "$1" && return 0
+  if podman container exists "$1"; then podman start "$1" >/dev/null; return 0; fi
   podman run -d --name "$1" --label lab=redline --stop-timeout 1 --network "$3:ip=$4" \
     -e TARGET_NAME="$1" -e TARGET_ROLE="$2" \
     -v "$HERE/target.py:/target.py:ro" -v "$CERTS:/certs:ro" "$IMG" python -u /target.py >/dev/null
