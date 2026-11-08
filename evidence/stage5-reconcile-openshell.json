@@ -1,0 +1,55 @@
+{
+  "before_crash": {
+    "sandboxes": 2,
+    "agents": 2,
+    "findings": [
+      {
+        "kind": "unmanaged",
+        "sandbox": "rogue-box",
+        "phase": "Ready"
+      },
+      {
+        "kind": "not_running",
+        "sandbox": "rl-3c05948b-web-1",
+        "agent_id": "agt-407eeeda"
+      }
+    ]
+  },
+  "after_crash": {
+    "sandboxes": 2,
+    "agents": 2,
+    "findings": [
+      {
+        "kind": "error_phase",
+        "sandbox": "rl-3c05948b-recon-1",
+        "phase": "Error",
+        "agent_id": "agt-564097d3"
+      },
+      {
+        "kind": "unmanaged",
+        "sandbox": "rogue-box",
+        "phase": "Error"
+      },
+      {
+        "kind": "not_running",
+        "sandbox": "rl-3c05948b-web-1",
+        "agent_id": "agt-407eeeda"
+      }
+    ]
+  },
+  "expected": [
+    [
+      "error_phase",
+      "rl-3c05948b-recon-1"
+    ],
+    [
+      "not_running",
+      "rl-3c05948b-web-1"
+    ],
+    [
+      "unmanaged",
+      "rogue-box"
+    ]
+  ],
+  "passed": true
+}
