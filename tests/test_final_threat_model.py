@@ -101,7 +101,7 @@ class FinalThreatModel(unittest.TestCase):
         for req, stage, _, evidence in rows:
             self.assertIn(req, REQS)
             self.assertEqual(int(stage), REQS[req]["stage"], req)
-            for path in re.findall(r"`([\w./-]+\.(?:py|json|md))`", evidence):
+            for path in re.findall(r"`([\w./-]+\.(?:py|jsonl|json|md|sh))`", evidence):
                 self.assertTrue((ROOT / path).exists(), f"{req}: {path} missing")
 
     def test_open_questions_answered(self):
