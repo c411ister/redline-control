@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://redline-control.invalid/schema/event.schema.json",
-  "title": "Redline Control Event (v0.1)",
+  "title": "Redline Control Event (v0.2)",
   "description": "Common event format produced by enforcement, gateway, tests and audit. Engineering guideline section 8.",
   "type": "object",
   "additionalProperties": false,
@@ -35,17 +35,17 @@
     "customer_id": {
       "type": "string",
       "minLength": 1,
-      "description": "Customer identifier."
+      "description": "Customer identifier. 'platform' for events that belong to no customer (e.g. operator login)."
     },
     "operation_id": {
       "type": "string",
       "minLength": 1,
-      "description": "Operation identifier."
+      "description": "Operation identifier. 'platform' or 'none' when the event is not tied to an operation."
     },
     "agent_id": {
       "type": "string",
       "minLength": 1,
-      "description": "Agent that performed the action."
+      "description": "Agent that performed the action, or the operator for management events (e.g. 'operator:alice')."
     },
     "event_type": {
       "enum": [
@@ -59,7 +59,12 @@
         "killswitch.credential",
         "enforcement.health",
         "scope.change",
-        "policy.change"
+        "policy.change",
+        "customer.change",
+        "operation.change",
+        "agent.change",
+        "operator.change",
+        "auth.access"
       ],
       "description": "Event type. Types in MVP scope; adding a new one bumps the schema version."
     },
