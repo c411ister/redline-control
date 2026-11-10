@@ -177,3 +177,8 @@ Updated at the end of each stage. Threat ratings above stay as the stage 4 basel
 | REQ-09 | 6 | Implemented | MicroVM driver evaluated and selected, see `docs/adr/0003-sandbox-runtime-for-isolation.md`; dedicated gateway account verified: `evidence/stage6-account-separation.jsonl` |
 | REQ-14 | 7 | Implemented | `redline/toolgw.py`, `docs/adr/0004-tool-gateway.md`; unit tests `tests/test_tool_gateway.py`; end to end: `evidence/stage7-tool-gateway-openshell.json` |
 | REQ-15 | 7 | Partial | Lint rejects network rules to model APIs; providers restricted per customer (`redline/enforcement.py`); RoE text `docs/templates/roe-residual-risks.md`. Verified with a real model provider in stage 12 |
+| REQ-03 | 8 | Implemented | Scope Engine emits `enforce`, `hard_requirement` and explicit binaries; lint in `redline/policy.py`; `docs/adr/0005-scope-workflow.md` |
+| REQ-04 | 8 | Implemented | Effective policy read back and compared, drift fails closed (`redline/policy_engine.py`); detected on real OpenShell: `evidence/stage8-scope-openshell.json` |
+| REQ-05 | 8 | Implemented | Validation in `redline/scope.py`; tests `tests/test_scope.py` |
+| REQ-06 | 8 | Implemented | Four-eyes approval bound to the preview hash; immutable versions (`redline/policy_engine.py`, `tests/test_scope.py`) |
+| REQ-07 | 8 | Implemented | `python -m redline tick` expires scopes and applies deny-all; Tool Gateway refuses after validity (`evidence/stage8-scope-openshell.json`) |
