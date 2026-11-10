@@ -24,11 +24,13 @@ def provider_prefix(customer_id):
 
 class OpenShellEnforcer:
     def __init__(self, store, cli="openshell", driver="podman", runner=None, image=DEFAULT_IMAGE,
-                 cpu="1", memory="1Gi"):
+                 cpu="1", memory="1Gi", engine=None):
         if driver not in ("podman", "vm"):
             raise ValueError("driver must be podman or vm")
         self.store, self.cli, self.driver, self.image = store, cli, driver, image
         self.cpu, self.memory = cpu, memory
+        # With a Policy Engine, sandboxes get the operation's active scope and are verified after creation.
+        self.engine = engine
         self.runner = runner or (lambda args: subprocess.run(args, capture_output=True, text=True, timeout=600))
 
     def _event(self, agent, action, decision, reason, by, **details):
@@ -38,6 +40,7 @@ class OpenShellEnforcer:
                                        source="enforcer", details=details or None))
 
     def provision(self, agent_id, by, network_policies=None, providers=(), image=None):
+        """network_policies=None: the active scope of the operation (deny-all without one)."""
         agent = self.store.get_agent(agent_id)
         op = self.store.get_operation(agent["operation_id"])
         customer = self.store.get_customer(agent["customer_id"])
@@ -51,6 +54,8 @@ class OpenShellEnforcer:
             foreign = [p for p in providers if not p.startswith(provider_prefix(customer["id"]))]
             if foreign:
                 raise Invalid(f"providers {foreign} do not belong to customer {customer['id']}")
+            if network_policies is None and self.engine is not None:
+                network_policies = self.engine.network_policies_for(op["id"])
             pol = policy.build(network_policies)
             problems = policy.lint(pol)
             if problems:
@@ -79,6 +84,12 @@ class OpenShellEnforcer:
             err = (result.stderr or result.stdout or "").strip()[-300:]
             self._event(agent, "provision", "Deny", f"openshell create failed: {err}", by)
             raise RuntimeError(f"sandbox create failed: {err}")
+        if self.engine is not None:
+            problems = self.engine.verify(agent["sandbox_name"], pol["network_policies"])
+            if problems:
+                self.engine._set(agent["sandbox_name"], {})
+                self._event(agent, "provision", "Deny-FailClosed", "; ".join(problems)[:500], by)
+                raise RuntimeError(f"effective policy differs from the approved scope: {problems}")
         self._event(agent, "provision", "Allow", f"sandbox created ({self.driver})", by,
                     driver=self.driver, providers=list(providers))
         return agent["sandbox_name"]
