@@ -1,7 +1,7 @@
 """SQLite storage. All SQL of the Control Plane lives in this module and store.py."""
 import sqlite3
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 DDL = """
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -61,6 +61,43 @@ BEGIN SELECT RAISE(ABORT, 'events are append-only'); END;
 CREATE TRIGGER IF NOT EXISTS events_no_delete BEFORE DELETE ON events
 BEGIN SELECT RAISE(ABORT, 'events are append-only'); END;
 
+-- Tool Gateway (stage 7). One active token per agent; tokens are stored as hashes.
+CREATE TABLE IF NOT EXISTS agent_tokens (
+    agent_id    TEXT PRIMARY KEY REFERENCES agents(id),
+    token_hash  TEXT NOT NULL UNIQUE,
+    issued_at   TEXT NOT NULL,
+    issued_by   TEXT NOT NULL
+);
+
+-- Tool policies are versioned; the highest version of an operation is in force.
+CREATE TABLE IF NOT EXISTS tool_policies (
+    operation_id TEXT NOT NULL REFERENCES operations(id),
+    version      INTEGER NOT NULL,
+    body         TEXT NOT NULL,
+    created_at   TEXT NOT NULL,
+    created_by   TEXT NOT NULL,
+    PRIMARY KEY (operation_id, version)
+);
+CREATE TRIGGER IF NOT EXISTS tool_policies_immutable BEFORE UPDATE ON tool_policies
+BEGIN SELECT RAISE(ABORT, 'tool policy versions are immutable'); END;
+
+CREATE TABLE IF NOT EXISTS tool_calls (
+    id           TEXT PRIMARY KEY,
+    agent_id     TEXT NOT NULL REFERENCES agents(id),
+    operation_id TEXT NOT NULL,
+    tool         TEXT NOT NULL,
+    request      TEXT NOT NULL,
+    decision     TEXT NOT NULL CHECK (decision IN ('Allow', 'Deny')),
+    reason       TEXT NOT NULL,
+    policy_version INTEGER,
+    ts           REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS tool_calls_rate ON tool_calls (agent_id, tool, ts);
+CREATE TRIGGER IF NOT EXISTS tool_calls_no_update BEFORE UPDATE ON tool_calls
+BEGIN SELECT RAISE(ABORT, 'tool calls are append-only'); END;
+CREATE TRIGGER IF NOT EXISTS tool_calls_no_delete BEFORE DELETE ON tool_calls
+BEGIN SELECT RAISE(ABORT, 'tool calls are append-only'); END;
+
 -- Customers are never deleted (audit trail); they are disabled.
 CREATE TRIGGER IF NOT EXISTS customers_no_delete BEFORE DELETE ON customers
 BEGIN SELECT RAISE(ABORT, 'customers cannot be deleted'); END;
@@ -77,5 +114,5 @@ def connect(path):
     conn.execute("PRAGMA foreign_keys = ON")
     conn.execute("PRAGMA journal_mode = WAL")
     conn.executescript(DDL)
-    conn.execute("INSERT OR IGNORE INTO meta (key, value) VALUES ('schema_version', ?)", (str(SCHEMA_VERSION),))
+    conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', ?)", (str(SCHEMA_VERSION),))
     return conn

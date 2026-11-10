@@ -6,6 +6,11 @@ pass network rules explicitly and the default is deny-all egress.
 import copy
 import json
 
+# Model APIs are reached only through an OpenShell provider/inference route with a per-customer key
+# (REQ-15). A plain network rule to these hosts would bypass the credential placeholder.
+LLM_API_HOSTS = {"api.anthropic.com", "api.openai.com", "generativelanguage.googleapis.com",
+                 "api.mistral.ai", "api.cohere.com"}
+
 BASELINE = {
     "version": 1,
     "filesystem_policy": {
@@ -49,6 +54,8 @@ def lint(policy):
             host = str(ep.get("host", ""))
             if host.startswith("*") or host in ("0.0.0.0", "::"):
                 problems.append(f"{where}: wildcard host {host!r} is not allowed")
+            if host.lower() in LLM_API_HOSTS:
+                problems.append(f"{where}: LLM API {host} must be reached through a provider, not a network rule")
     return problems
 
 
