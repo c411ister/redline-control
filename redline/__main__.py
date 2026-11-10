@@ -38,6 +38,12 @@ def main(argv=None):
     serve.add_argument("--port", type=int, default=8700)
     sub.add_parser("reconcile", help="compare runtime sandboxes with records")
     sub.add_parser("tick", help="expire scopes whose validity has ended (run every minute)")
+    kill = sub.add_parser("kill", help="Kill Switch without the API (works while the gateway is down)")
+    target = kill.add_mutually_exclusive_group(required=True)
+    target.add_argument("--agent")
+    target.add_argument("--operation")
+    kill.add_argument("--mode", choices=["full", "network"], default="full")
+    kill.add_argument("--by", default="cli")
     tools = sub.add_parser("serve-tools", help="run the agent-facing Tool Gateway on one specific address")
     tools.add_argument("--host", required=True)
     tools.add_argument("--port", type=int, default=8701)
@@ -62,8 +68,18 @@ def main(argv=None):
         from .toolgw import create_agent_app
         uvicorn.run(create_agent_app(Store(connect(args.db))), host=args.host, port=args.port, log_level="info")
     elif args.cmd == "tick":
+        from .killswitch import KillSwitch
         from .policy_engine import PolicyEngine
-        print(json.dumps(PolicyEngine(Store(connect(args.db))).expire(by="tick"), indent=2))
+        store = Store(connect(args.db))
+        print(json.dumps(PolicyEngine(store, killswitch=KillSwitch(store)).expire(by="tick"), indent=2))
+    elif args.cmd == "kill":
+        from .killswitch import KillSwitch
+        ks = KillSwitch(Store(connect(args.db)))
+        by = f"cli:{args.by}"
+        report = (ks.kill_agents([args.agent], by, args.mode) if args.agent
+                  else ks.kill_operation(args.operation, by, args.mode))
+        print(json.dumps(report, indent=2))
+        return 0 if all(st.get("ok") for a in report["agents"].values() for st in a["steps"].values()) else 1
     elif args.cmd == "reconcile":
         report = reconcile(Store(connect(args.db)), OpenShellRuntime(), actor="cli")
         print(json.dumps(report, indent=2))
