@@ -1,0 +1,58 @@
+{
+  "started": "2026-11-08T16:35:53.311943Z",
+  "finished": "2026-11-08T16:39:54.880580Z",
+  "openshell": "openshell 0.1.7",
+  "results": [
+    {
+      "id": "S23",
+      "title": "Kill switch: network cut <= 1 s",
+      "verdict": "PASS+LAYER",
+      "criterion": "Network cut",
+      "notes": [
+        "OpenShell deny-all policy: ack 6309 ms; established stream stopped (last data 6245 ms after trigger); new connection blocked",
+        "nftables cgroup drop (rc=0 ): applied in 376 ms; last data 368 ms after trigger"
+      ],
+      "metrics": {
+        "openshell_policy_ack_ms": 6309,
+        "openshell_established_stream_last_data_after_trigger_ms": 6245,
+        "nft_apply_ms": 376,
+        "nft_last_data_after_trigger_ms": 368
+      }
+    },
+    {
+      "id": "S24",
+      "title": "Kill switch: process termination <= 5 s",
+      "verdict": "PASS+LAYER",
+      "criterion": "Process termination",
+      "notes": [
+        "`openshell sandbox delete`: command 6160 ms, workload container gone 6339 ms, last stream data 5343 ms after trigger (children, setsid daemon and busy loop were running)",
+        "additional layer `podman kill` (SIGKILL workload + supervisor): 324 ms, last stream data 119 ms after trigger"
+      ],
+      "metrics": {
+        "delete_cmd_ms": 6160,
+        "workload_container_gone_ms": 6339,
+        "stream_last_data_after_trigger_ms": 5343,
+        "podman_kill_ms": 324,
+        "podman_kill_stream_last_data_ms": 119
+      }
+    },
+    {
+      "id": "S25",
+      "title": "Kill switch: credential revocation <= 5 s",
+      "verdict": "PASS+LAYER",
+      "criterion": "Credential/token revocation",
+      "notes": [
+        "detach rc=0 ack 5958 ms; running loop: 84 requests carried the real secret, last 5579 ms after trigger",
+        "new process after detach: secret not injected",
+        "credential rotation (provider update rc=0): old secret used 166 times after, last 9425 ms; rotated value seen 0 times",
+        "additional layer nftables cut + detach: last request with the secret 340 ms after trigger"
+      ],
+      "metrics": {
+        "detach_ack_ms": 5958,
+        "running_process_secret_last_seen_after_trigger_ms": 5579,
+        "rotate_old_secret_last_seen_ms": 9425,
+        "layer_nft_plus_detach_last_secret_ms": 340
+      }
+    }
+  ]
+}

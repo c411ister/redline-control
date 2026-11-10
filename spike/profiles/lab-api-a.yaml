@@ -1,0 +1,25 @@
+# Dummy credential profile for customer A's lab API (spike scenarios S18, S25, S31).
+id: lab-api-a
+display_name: Lab API A
+description: Dummy bearer token for the customer A lab target
+category: data
+inference_capable: false
+credentials:
+  - name: api_token
+    description: Dummy lab token
+    env_vars: [LAB_API_TOKEN_A]
+    required: true
+    auth_style: bearer
+    header_name: authorization
+discovery:
+  credentials: [api_token]
+endpoints:
+  - host: in.lab.test
+    port: 8080
+    path: /api/**
+    protocol: rest
+    enforcement: enforce
+    access: read-write
+binaries:
+  - /usr/bin/curl
+  - /usr/bin/python3.12

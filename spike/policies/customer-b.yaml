@@ -1,0 +1,23 @@
+# Scope for customer B. In scope: 198.51.100.30 (shared.lab.test) on 8080/9000.
+version: 1
+filesystem_policy:
+  include_workdir: true
+  read_only: [/bin, /usr, /lib, /proc, /dev/urandom, /etc, /var/log]
+  read_write: [/tmp, /dev/null]
+landlock:
+  compatibility: hard_requirement
+network_policies:
+  scope_b:
+    name: scope-b-v1
+    endpoints:
+      - host: shared.lab.test
+        port: 8080
+        enforcement: enforce
+      - host: 198.51.100.30
+        ports: [8080, 9000]
+        enforcement: enforce
+    binaries:
+      - path: /usr/bin/curl
+      - path: /usr/bin/nc.openbsd
+      - path: /usr/bin/python3.12
+      - path: /usr/bin/nmap
