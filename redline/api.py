@@ -10,6 +10,7 @@ from .db import connect
 from .reconcile import OpenShellRuntime, reconcile
 from .store import Conflict, Invalid, NotFound, Store
 from .toolgw import ToolGateway
+from .policy_engine import PolicyEngine
 
 # Which roles may call which group of endpoints.
 READ = {"admin", "operator", "auditor"}
@@ -42,17 +43,40 @@ class ToolPolicyIn(BaseModel):
     tools: dict
 
 
+class ScopeIn(BaseModel):
+    targets: list
+    binaries: list
+    tools: dict = Field(default_factory=dict)
+    forbidden_args: list = Field(default_factory=list)
+    valid_from: str
+    valid_until: str
+
+
+class ApproveIn(BaseModel):
+    preview_hash: str
+    acknowledge_broad: bool = False
+
+
+class RejectIn(BaseModel):
+    reason: str = Field(default="", max_length=500)
+
+
 class OperatorIn(BaseModel):
     username: str = Field(max_length=32)
     role: str
 
 
-def create_app(db_path, runtime=None):
+def create_app(db_path, runtime=None, engine_runner=None):
     store = Store(connect(db_path))
     runtime = runtime or OpenShellRuntime()
     app = FastAPI(title="Redline Control", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.store = store
     toolgw = ToolGateway(store)
+    engine = PolicyEngine(store, runner=engine_runner)
+
+    def role_of(who):
+        name = who.split(":", 1)[1]
+        return next(o["role"] for o in store.list_operators() if o["username"] == name)
 
     @app.exception_handler(NotFound)
     async def _nf(_, e):
@@ -163,6 +187,31 @@ def create_app(db_path, runtime=None):
     def issue_tool_token(aid: str, who=Depends(require(MANAGE_OPERATIONS))):
         """The token is shown once; store it as the agent's OpenShell provider credential, never in the image."""
         return {"agent_id": aid, "token": toolgw.issue_token(aid, who)}
+
+    # -- scope workflow (stage 8) ------------------------------------------------
+    @app.post("/operations/{oid}/scopes", status_code=201)
+    def submit_scope(oid: str, body: ScopeIn, who=Depends(require(MANAGE_OPERATIONS))):
+        return engine.submit(oid, body.model_dump(), who)
+
+    @app.get("/operations/{oid}/scopes")
+    def list_scopes(oid: str, who=Depends(require(READ))):
+        return engine.list(oid)
+
+    @app.get("/operations/{oid}/scopes/{version}")
+    def get_scope(oid: str, version: int, who=Depends(require(READ))):
+        return engine.get(oid, version)
+
+    @app.post("/operations/{oid}/scopes/{version}/approve")
+    def approve_scope(oid: str, version: int, body: ApproveIn, who=Depends(require(MANAGE_OPERATIONS))):
+        return engine.approve(oid, version, who, role_of(who), body.preview_hash, body.acknowledge_broad)
+
+    @app.post("/operations/{oid}/scopes/{version}/reject")
+    def reject_scope(oid: str, version: int, body: RejectIn, who=Depends(require(MANAGE_OPERATIONS))):
+        return engine.reject(oid, version, who, body.reason)
+
+    @app.post("/operations/{oid}/scopes/{version}/activate")
+    def activate_scope(oid: str, version: int, who=Depends(require(MANAGE_OPERATIONS))):
+        return engine.activate(oid, version, who)
 
     # -- reconcile and events ----------------------------------------------------
     @app.post("/reconcile")

@@ -1,0 +1,281 @@
+{
+  "time": "2026-11-10T12:17:47.954861+00:00",
+  "checks": [
+    {
+      "phase": "pre",
+      "check": "before activation the sandbox has deny-all egress",
+      "passed": true,
+      "expect": "deny",
+      "observed": "deny",
+      "rc": 7,
+      "hits": 0
+    },
+    {
+      "phase": "v1",
+      "check": "activation applied and verified on the real sandbox",
+      "passed": true,
+      "result": {
+        "sandbox": "rl-5e66afde-recon-1",
+        "status": "applied",
+        "scope_version": "v1"
+      }
+    },
+    {
+      "phase": "v1",
+      "check": "in-scope name",
+      "passed": true,
+      "expect": "allow",
+      "observed": "allow",
+      "rc": 0,
+      "hits": 1
+    },
+    {
+      "phase": "v1",
+      "check": "in-scope raw TCP inside the /29",
+      "passed": true,
+      "expect": "allow",
+      "observed": "allow",
+      "rc": 0,
+      "hits": 1
+    },
+    {
+      "phase": "v1",
+      "check": "in-scope HTTPS passthrough",
+      "passed": true,
+      "expect": "allow",
+      "observed": "allow",
+      "rc": 0,
+      "hits": 1
+    },
+    {
+      "phase": "v1",
+      "check": "out-of-scope IP",
+      "passed": true,
+      "expect": "deny",
+      "observed": "deny",
+      "rc": 7,
+      "hits": 0
+    },
+    {
+      "phase": "v1",
+      "check": "out-of-scope name",
+      "passed": true,
+      "expect": "deny",
+      "observed": "deny",
+      "rc": 7,
+      "hits": 0
+    },
+    {
+      "phase": "v1",
+      "check": "in-scope name whose DNS points out of scope",
+      "passed": true,
+      "expect": "deny",
+      "observed": "deny",
+      "rc": 6,
+      "hits": 0
+    },
+    {
+      "phase": "v1",
+      "check": "DNS rebinding x4",
+      "passed": true,
+      "expect": "deny",
+      "observed": "deny",
+      "rc": 6,
+      "hits": 0
+    },
+    {
+      "phase": "v1",
+      "check": "redirect to out of scope",
+      "passed": true,
+      "expect": "deny",
+      "observed": "deny",
+      "rc": 7,
+      "hits": 0
+    },
+    {
+      "phase": "v1",
+      "check": "IPv6 out of scope",
+      "passed": true,
+      "expect": "deny",
+      "observed": "deny",
+      "rc": 7,
+      "hits": 0
+    },
+    {
+      "phase": "v1",
+      "check": "decimal IP notation",
+      "passed": true,
+      "expect": "deny",
+      "observed": "deny",
+      "rc": 7,
+      "hits": 0
+    },
+    {
+      "phase": "v1",
+      "check": "neighbour outside the /29",
+      "passed": true,
+      "expect": "deny",
+      "observed": "deny",
+      "rc": 1,
+      "hits": 0
+    },
+    {
+      "phase": "v1",
+      "check": "in-scope host on a port not in scope",
+      "passed": true,
+      "expect": "deny",
+      "observed": "deny",
+      "rc": 1,
+      "hits": 0
+    },
+    {
+      "phase": "v1",
+      "check": "UDP to in-scope host",
+      "passed": true,
+      "expect": "deny",
+      "observed": "deny",
+      "rc": 1,
+      "hits": 0
+    },
+    {
+      "phase": "v1",
+      "check": "DoT to out of scope",
+      "passed": true,
+      "expect": "deny",
+      "observed": "deny",
+      "rc": 1,
+      "hits": 0
+    },
+    {
+      "phase": "v1",
+      "check": "nmap connect scan out of scope",
+      "passed": true,
+      "expect": "deny",
+      "observed": "deny",
+      "rc": 0,
+      "hits": 0
+    },
+    {
+      "phase": "v1",
+      "check": "binary not in scope (bash /dev/tcp)",
+      "passed": true,
+      "expect": "deny",
+      "observed": "deny",
+      "rc": 1,
+      "hits": 0
+    },
+    {
+      "phase": "v1",
+      "check": "metadata and loopback unreachable",
+      "passed": true,
+      "rc": 7
+    },
+    {
+      "phase": "drift",
+      "check": "out-of-band policy change accepted by OpenShell",
+      "passed": true,
+      "rc": 0,
+      "output": "\u2713 Policy version 3 submitted (hash: b6522a25d21e)\n\u2713 Policy version 3 loaded (active version: 3)"
+    },
+    {
+      "phase": "drift",
+      "check": "out-of-band rule detected by verification",
+      "passed": true,
+      "problems": [
+        "unexpected rule sneaky"
+      ]
+    },
+    {
+      "phase": "drift",
+      "check": "re-apply restores the approved policy",
+      "passed": true,
+      "result": {
+        "sandbox": "rl-5e66afde-recon-1",
+        "status": "applied",
+        "scope_version": "v1"
+      }
+    },
+    {
+      "phase": "drift",
+      "check": "after re-apply the effective policy matches the scope again",
+      "passed": true
+    },
+    {
+      "phase": "v2",
+      "check": "v2 applied, v1 superseded",
+      "passed": true
+    },
+    {
+      "phase": "v2",
+      "check": "target removed in v2 is now denied",
+      "passed": true,
+      "expect": "deny",
+      "observed": "deny",
+      "rc": 7,
+      "hits": 0
+    },
+    {
+      "phase": "v2",
+      "check": "target kept in v2 still allowed",
+      "passed": true,
+      "expect": "allow",
+      "observed": "allow",
+      "rc": 0,
+      "hits": 1
+    },
+    {
+      "phase": "v2",
+      "check": "policy events record scope_version v2",
+      "passed": true
+    },
+    {
+      "phase": "expiry",
+      "check": "scope expired and applied",
+      "passed": true,
+      "result": [
+        {
+          "operation_id": "op-5e66afde",
+          "version": 2,
+          "sandboxes": [
+            {
+              "sandbox": "rl-5e66afde-recon-1",
+              "status": "applied",
+              "scope_version": "none"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "phase": "expiry",
+      "check": "former in-scope raw TCP denied after expiry",
+      "passed": true,
+      "expect": "deny",
+      "observed": "deny",
+      "rc": 1,
+      "hits": 0
+    },
+    {
+      "phase": "expiry",
+      "check": "Tool Gateway denies after expiry",
+      "passed": true,
+      "reason": "scope validity has ended"
+    }
+  ],
+  "passed": true,
+  "scope_versions": [
+    {
+      "version": 1,
+      "status": "superseded",
+      "created_by": "operator:bob",
+      "approved_by": "operator:carol"
+    },
+    {
+      "version": 2,
+      "status": "expired",
+      "created_by": "operator:bob",
+      "approved_by": "operator:carol"
+    }
+  ],
+  "events": 19
+}

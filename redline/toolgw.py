@@ -34,8 +34,9 @@ BROADEST_PREFIX = {4: 16, 6: 48}
 
 # ---------------------------------------------------------------- policy validation
 def validate_policy(body):
-    if not isinstance(body, dict) or set(body) - {"targets", "tools"}:
-        raise Invalid("tool policy must contain only 'targets' and 'tools'")
+    # scope_version and valid_until are set by the Policy Engine when the policy comes from a scope.
+    if not isinstance(body, dict) or set(body) - {"targets", "tools", "scope_version", "valid_until"}:
+        raise Invalid("tool policy must contain only 'targets', 'tools', 'scope_version' and 'valid_until'")
     targets = body.get("targets") or []
     if not isinstance(targets, list) or not targets:
         raise Invalid("targets must be a non-empty list")
@@ -126,6 +127,14 @@ def _argv_destinations(argv):
     return found
 
 
+def _scope_label(pol):
+    """scope_version recorded with a decision: the scope version if the policy came from a scope."""
+    if pol is None:
+        return "none"
+    sv = pol["policy"].get("scope_version")
+    return f"v{sv}" if sv else f"tool-policy-v{pol['version']}"
+
+
 # ---------------------------------------------------------------- gateway
 class ToolGateway:
     def __init__(self, store):
@@ -148,9 +157,13 @@ class ToolGateway:
                                              policy_id=f"tool-policy:{oid}", details={"version": version}))
         return {"operation_id": oid, "version": version, "policy": body}
 
-    def get_policy(self, oid):
-        row = self.conn.execute("SELECT * FROM tool_policies WHERE operation_id=? ORDER BY version DESC LIMIT 1",
-                                (oid,)).fetchone()
+    def get_policy(self, oid, version=None):
+        if version is None:
+            row = self.conn.execute("SELECT * FROM tool_policies WHERE operation_id=? ORDER BY version DESC LIMIT 1",
+                                    (oid,)).fetchone()
+        else:
+            row = self.conn.execute("SELECT * FROM tool_policies WHERE operation_id=? AND version=?",
+                                    (oid, version)).fetchone()
         if not row:
             raise NotFound(f"no tool policy for {oid}")
         return {"operation_id": oid, "version": row["version"], "policy": json.loads(row["body"])}
@@ -200,7 +213,7 @@ class ToolGateway:
                 action=f"call {tool[:32]}", decision=decision, reason=reason,
                 customer_id=agent["customer_id"], operation_id=agent["operation_id"], source="tool-gateway",
                 policy_id=f"tool-policy:{agent['operation_id']}",
-                scope_version=f"tool-policy-v{version}" if version else "none",
+                scope_version=_scope_label(pol),
                 details={"call_id": call_id, "tool": tool[:32], "argv": [a[:200] for a in argv[:MAX_ARGV]]}))
         return {"call_id": call_id, "decision": decision.lower(), "reason": reason}
 
@@ -220,6 +233,9 @@ class ToolGateway:
             raise Invalid("outside the operation window")
         if pol is None:
             raise Invalid("no tool policy for this operation (default deny)")
+        until = pol["policy"].get("valid_until")
+        if until and iso_now >= until:
+            raise Invalid("scope validity has ended")
         rule = pol["policy"]["tools"].get(tool)
         if rule is None:
             raise Invalid(f"tool {tool!r} is not allowed by the tool policy")
@@ -256,7 +272,7 @@ class ToolGateway:
             "tool.call", actor=agent["id"], target=row["tool"], action="result", decision="Allow",
             reason=f"exit code {exit_code}", customer_id=agent["customer_id"], operation_id=agent["operation_id"],
             source="tool-gateway", policy_id=f"tool-policy:{agent['operation_id']}",
-            scope_version=f"tool-policy-v{row['policy_version']}",
+            scope_version=_scope_label(self.get_policy(agent["operation_id"], row["policy_version"])),
             details={"call_id": call_id, "exit_code": exit_code, "summary": str(summary)[:500]}))
         return {"call_id": call_id, "recorded": True}
 
