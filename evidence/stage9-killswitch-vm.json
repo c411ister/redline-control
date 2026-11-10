@@ -1,0 +1,111 @@
+{
+  "driver": "vm",
+  "time": "2026-11-10T13:44:31.563626+00:00",
+  "cases": {
+    "gateway_up": {
+      "gateway_down_at_trigger": false,
+      "cli_rc": 0,
+      "cli_ms": 561,
+      "steps": {
+        "revoke_tool_token": {
+          "ok": true
+        },
+        "cut_network": {
+          "ok": true,
+          "cgroup": "/redline/b17e1f19-101f-4e96-9a17-9c73c19fbf11",
+          "migrated": true,
+          "supervisors": [
+            18144
+          ],
+          "op": "cut",
+          "sandbox_id": "b17e1f19-101f-4e96-9a17-9c73c19fbf11",
+          "ms": 68
+        },
+        "terminate": {
+          "ok": true,
+          "killed": [
+            18132,
+            18137,
+            18144,
+            18390
+          ],
+          "containers": [],
+          "alive": [],
+          "sockets_destroyed": 4,
+          "op": "kill",
+          "sandbox_id": "b17e1f19-101f-4e96-9a17-9c73c19fbf11",
+          "ms": 127
+        },
+        "cleanup": {
+          "ok": true
+        }
+      },
+      "network_last_data_after_trigger_ms": 317,
+      "terminate_helper_ms": 127,
+      "processes_left": [
+        0,
+        0
+      ],
+      "tool_calls_before": 62,
+      "credential_last_use_after_trigger_ms": 133,
+      "other_customer_stream_after_kill": 118,
+      "checks": {
+        "network cut <= 1 s": true,
+        "processes gone <= 5 s": true,
+        "credential unusable <= 5 s": true,
+        "other customer unaffected": true
+      }
+    },
+    "gateway_down": {
+      "gateway_down_at_trigger": true,
+      "cli_rc": 1,
+      "cli_ms": 402,
+      "steps": {
+        "revoke_tool_token": {
+          "ok": true
+        },
+        "cut_network": {
+          "ok": false,
+          "error": "sandbox supervisor not found",
+          "op": "cut",
+          "sandbox_id": "837d1f51-b5f2-4691-9a13-0cd2723d51ab",
+          "ms": 41
+        },
+        "terminate": {
+          "ok": true,
+          "killed": [
+            18838
+          ],
+          "containers": [],
+          "alive": [],
+          "sockets_destroyed": 0,
+          "op": "kill",
+          "sandbox_id": "837d1f51-b5f2-4691-9a13-0cd2723d51ab",
+          "ms": 131
+        },
+        "cleanup": {
+          "ok": false,
+          "pending": true
+        }
+      },
+      "network_last_data_after_trigger_ms": -531,
+      "terminate_helper_ms": 131,
+      "processes_left": [
+        0,
+        0
+      ],
+      "tool_calls_before": 63,
+      "credential_last_use_after_trigger_ms": -561,
+      "other_customer_stream_after_kill": 0,
+      "checks": {
+        "gateway was down at trigger": true,
+        "gateway crash stopped customer A before the trigger": true,
+        "gateway crash stopped customer B as well (fail closed)": true,
+        "no sandbox processes left": true,
+        "Kill Switch reports the missing sandbox instead of success": true
+      },
+      "other_customer_last_data_after_trigger_ms": -528
+    }
+  },
+  "passed": true
+}

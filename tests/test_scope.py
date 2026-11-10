@@ -69,6 +69,8 @@ class FakeOpenShell:
             self.policies[args[args.index("--name") + 1]] = json.loads(
                 Path(args[args.index("--policy") + 1]).read_text())
             return subprocess.CompletedProcess(args, 0, "", "")
+        if args[1:3] == ["sandbox", "get"]:
+            return subprocess.CompletedProcess(args, 0, "Sandbox:\n\n  Id: 00000000-0000-4000-8000-000000000001\n", "")
         raise AssertionError(args)
 
 
