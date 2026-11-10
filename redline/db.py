@@ -1,7 +1,7 @@
 """SQLite storage. All SQL of the Control Plane lives in this module and store.py."""
 import sqlite3
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 DDL = """
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -56,8 +56,67 @@ CREATE TABLE IF NOT EXISTS events (
     operation_id TEXT NOT NULL,
     body       TEXT NOT NULL
 );
-CREATE TRIGGER IF NOT EXISTS events_no_update BEFORE UPDATE ON events
+-- v5: the only permitted change to an event is replacing its body with the redaction marker after a
+-- retention decision was recorded (KVKK erasure); the hash chain covers the body hash, so it stays valid.
+DROP TRIGGER IF EXISTS events_no_update;
+CREATE TRIGGER IF NOT EXISTS events_update_guard BEFORE UPDATE ON events
+WHEN NOT (NEW.body = '{"redacted": true}' AND NEW.seq = OLD.seq AND NEW.event_id = OLD.event_id
+          AND NEW.timestamp = OLD.timestamp AND NEW.customer_id = OLD.customer_id
+          AND NEW.operation_id = OLD.operation_id
+          AND EXISTS (SELECT 1 FROM redactions WHERE seq = OLD.seq))
 BEGIN SELECT RAISE(ABORT, 'events are append-only'); END;
+
+-- Hash chain per customer/operation stream (stage 10, REQ-11). One row per event, append-only.
+CREATE TABLE IF NOT EXISTS event_chain (
+    seq        INTEGER PRIMARY KEY REFERENCES events(seq),
+    chain_key  TEXT NOT NULL,
+    position   INTEGER NOT NULL,
+    body_hash  TEXT NOT NULL,
+    prev_hash  TEXT NOT NULL,
+    hash       TEXT NOT NULL,
+    UNIQUE (chain_key, position)
+);
+CREATE TRIGGER IF NOT EXISTS event_chain_no_update BEFORE UPDATE ON event_chain
+BEGIN SELECT RAISE(ABORT, 'event chain is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS event_chain_no_delete BEFORE DELETE ON event_chain
+BEGIN SELECT RAISE(ABORT, 'event chain is append-only'); END;
+
+-- Checkpoints: chain heads authenticated with a key kept outside the database.
+CREATE TABLE IF NOT EXISTS checkpoints (
+    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    created_at TEXT NOT NULL,
+    heads     TEXT NOT NULL,
+    mac       TEXT NOT NULL
+);
+CREATE TRIGGER IF NOT EXISTS checkpoints_no_update BEFORE UPDATE ON checkpoints
+BEGIN SELECT RAISE(ABORT, 'checkpoints are append-only'); END;
+CREATE TRIGGER IF NOT EXISTS checkpoints_no_delete BEFORE DELETE ON checkpoints
+BEGIN SELECT RAISE(ABORT, 'checkpoints are append-only'); END;
+
+-- Retention decisions (REQ-16): which event bodies were erased, when, by whom and why.
+CREATE TABLE IF NOT EXISTS redactions (
+    seq         INTEGER PRIMARY KEY REFERENCES events(seq),
+    redacted_at TEXT NOT NULL,
+    redacted_by TEXT NOT NULL,
+    reason      TEXT NOT NULL
+);
+CREATE TRIGGER IF NOT EXISTS redactions_no_change BEFORE UPDATE ON redactions
+BEGIN SELECT RAISE(ABORT, 'redactions are append-only'); END;
+CREATE TRIGGER IF NOT EXISTS redactions_no_delete BEFORE DELETE ON redactions
+BEGIN SELECT RAISE(ABORT, 'redactions are append-only'); END;
+
+-- Customer-scoped access: an operator with rows here sees only these customers' records.
+CREATE TABLE IF NOT EXISTS operator_customers (
+    username    TEXT NOT NULL REFERENCES operators(username),
+    customer_id TEXT NOT NULL REFERENCES customers(id),
+    PRIMARY KEY (username, customer_id)
+);
+
+-- Retention per customer in days (default applies when absent).
+CREATE TABLE IF NOT EXISTS retention (
+    customer_id TEXT PRIMARY KEY REFERENCES customers(id),
+    days        INTEGER NOT NULL CHECK (days >= 30)
+);
 CREATE TRIGGER IF NOT EXISTS events_no_delete BEFORE DELETE ON events
 BEGIN SELECT RAISE(ABORT, 'events are append-only'); END;
 
@@ -142,5 +201,10 @@ def connect(path):
         conn.execute("ALTER TABLE agents ADD COLUMN sandbox_id TEXT")
     if "providers" not in cols:
         conn.execute("ALTER TABLE agents ADD COLUMN providers TEXT NOT NULL DEFAULT '[]'")
+    # v5: chain events written by earlier versions.
+    from . import audit
+    conn.execute("BEGIN IMMEDIATE")
+    audit.backfill(conn)
+    conn.execute("COMMIT")
     conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', ?)", (str(SCHEMA_VERSION),))
     return conn
