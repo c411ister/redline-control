@@ -1,0 +1,87 @@
+{
+  "time": "2026-11-10T14:14:50.162275+00:00",
+  "checks": [
+    {
+      "check": "tool run through the gateway",
+      "passed": true,
+      "rc": 0
+    },
+    {
+      "check": "OpenShell decisions ingested",
+      "passed": true,
+      "added": 7,
+      "sample": [
+        [
+          "10.0.2.15:8701",
+          "Allow"
+        ],
+        [
+          "198.51.100.20:9000",
+          "Allow"
+        ],
+        [
+          "203.0.113.50:8080",
+          "Deny"
+        ],
+        [
+          "http://10.0.2.15:8701/v1/tool-calls",
+          "Allow"
+        ],
+        [
+          "http://10.0.2.15:8701/v1/tool-calls/tc-29fa4f7b3c40/result",
+          "Allow"
+        ]
+      ]
+    },
+    {
+      "check": "ingested events carry the scope version",
+      "passed": true,
+      "versions": [
+        "v1"
+      ]
+    },
+    {
+      "check": "ingestion is idempotent",
+      "passed": true
+    },
+    {
+      "check": "activity without a tool call is flagged (direct nmap and curl)",
+      "passed": true,
+      "findings": [
+        [
+          "198.51.100.20:9000",
+          "Allow"
+        ],
+        [
+          "203.0.113.50:8080",
+          "Deny"
+        ]
+      ]
+    },
+    {
+      "check": "activity through the gateway is not flagged",
+      "passed": true,
+      "allowed": 2
+    },
+    {
+      "check": "chain and checkpoint verify",
+      "passed": true,
+      "events": 19,
+      "streams": 2,
+      "checkpoints": 1
+    },
+    {
+      "check": "customer export verifies on its own",
+      "passed": true,
+      "events": 18
+    },
+    {
+      "check": "tampering with the database file is detected",
+      "passed": true,
+      "problems": [
+        "acme/op-bc9fd9f5#18: event body was modified"
+      ]
+    }
+  ],
+  "passed": true
+}
