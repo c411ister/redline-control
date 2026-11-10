@@ -59,12 +59,19 @@ def lint(policy):
     return problems
 
 
+def _strip(obj):
+    if isinstance(obj, dict):
+        return {k: _strip(v) for k, v in obj.items() if not k.startswith("x_")}
+    if isinstance(obj, list):
+        return [_strip(v) for v in obj]
+    return obj
+
+
+def render_rules(network_policies):
+    """Network rules as OpenShell receives them (private x_* keys removed)."""
+    return _strip(network_policies or {})
+
+
 def render(policy):
     """Serialize for `openshell --policy`. JSON is valid YAML; private keys (x_*) are dropped."""
-    def strip(obj):
-        if isinstance(obj, dict):
-            return {k: strip(v) for k, v in obj.items() if not k.startswith("x_")}
-        if isinstance(obj, list):
-            return [strip(v) for v in obj]
-        return obj
-    return json.dumps(strip(policy), indent=2)
+    return json.dumps(_strip(policy), indent=2)

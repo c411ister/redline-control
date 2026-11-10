@@ -1,7 +1,7 @@
 """SQLite storage. All SQL of the Control Plane lives in this module and store.py."""
 import sqlite3
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 DDL = """
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -97,6 +97,28 @@ CREATE TRIGGER IF NOT EXISTS tool_calls_no_update BEFORE UPDATE ON tool_calls
 BEGIN SELECT RAISE(ABORT, 'tool calls are append-only'); END;
 CREATE TRIGGER IF NOT EXISTS tool_calls_no_delete BEFORE DELETE ON tool_calls
 BEGIN SELECT RAISE(ABORT, 'tool calls are append-only'); END;
+
+-- Scope versions (stage 8). The approved content never changes; only the status moves forward.
+CREATE TABLE IF NOT EXISTS scope_versions (
+    operation_id TEXT NOT NULL REFERENCES operations(id),
+    version      INTEGER NOT NULL,
+    body         TEXT NOT NULL,
+    compiled     TEXT NOT NULL,
+    preview_hash TEXT NOT NULL,
+    warnings     TEXT NOT NULL,
+    status       TEXT NOT NULL CHECK (status IN ('draft','approved','rejected','active','superseded','expired')),
+    created_by   TEXT NOT NULL,
+    created_at   TEXT NOT NULL,
+    approved_by  TEXT,
+    approved_at  TEXT,
+    activated_at TEXT,
+    PRIMARY KEY (operation_id, version)
+);
+CREATE TRIGGER IF NOT EXISTS scope_content_immutable
+BEFORE UPDATE OF operation_id, version, body, compiled, preview_hash, warnings, created_by, created_at
+ON scope_versions BEGIN SELECT RAISE(ABORT, 'scope content is immutable'); END;
+CREATE TRIGGER IF NOT EXISTS scope_no_delete BEFORE DELETE ON scope_versions
+BEGIN SELECT RAISE(ABORT, 'scope versions cannot be deleted'); END;
 
 -- Customers are never deleted (audit trail); they are disabled.
 CREATE TRIGGER IF NOT EXISTS customers_no_delete BEFORE DELETE ON customers
