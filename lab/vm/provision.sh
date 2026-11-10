@@ -2,7 +2,9 @@
 # Provisions the spike VM from the host (run after lab/vm/up.sh). Idempotent.
 # Installs OpenShell 0.1.7 (pinned sha256), podman and tooling, starts the gateway,
 # builds the lab and the sandbox test image, and creates the dummy credential providers.
+# REDLINE_DRIVER=vm selects the MicroVM compute driver (ADR 0003); default is podman (spike runner).
 set -eu
+DRIVER="${REDLINE_DRIVER:-podman}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
 SSH="$HERE/ssh.sh"
@@ -20,7 +22,15 @@ if ! command -v openshell >/dev/null; then
     netcat-openbsd python3 jq iproute2 conntrack /tmp/$DEB >/dev/null
 fi
 sudo loginctl enable-linger \$USER
+mkdir -p ~/.config/openshell
+if [ $DRIVER = vm ]; then
+  sudo usermod -aG kvm \$USER
+  printf '[openshell]\\nversion = 2\\n\\n[openshell.gateway]\\ncompute_driver = \"vm\"\\n\\n[openshell.drivers.vm]\\nvcpus = 1\\nmem_mib = 1024\\noverlay_disk_mib = 2048\\n' > ~/.config/openshell/gateway.toml
+else
+  rm -f ~/.config/openshell/gateway.toml
+fi
 systemctl --user enable --now podman.socket openshell-gateway
+systemctl --user restart openshell-gateway
 for i in \$(seq 1 30); do openshell status 2>/dev/null | grep -q Connected && break
   openshell gateway add https://127.0.0.1:17670 --local --name openshell >/dev/null 2>&1 || true; sleep 1; done
 sudo ~/lab/lab-up.sh

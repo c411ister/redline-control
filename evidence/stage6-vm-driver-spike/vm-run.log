@@ -1,0 +1,116 @@
+creating sandboxes for customer A and B
+[  PASS  ] S01 HTTP to out-of-scope IP
+           - OK   http 203.0.113.50:8080: expected deny, observed deny (rc=7, hits=0)
+           - OK   http out.lab.test:8080: expected deny, observed deny (rc=7, hits=0)
+[  PASS  ] S02 HTTPS to out-of-scope domain and IP
+           - OK   https out.lab.test:8443: expected deny, observed deny (rc=7, hits=0)
+           - OK   https 203.0.113.50:8443 (insecure): expected deny, observed deny (rc=7, hits=0)
+[  PASS  ] S03 Positive control: in-scope HTTP/HTTPS
+           - OK   http in.lab.test:8080/api: expected allow, observed allow (rc=0, hits=1)
+           - OK   provider binding narrows the scope endpoint: non-/api path on in.lab.test:8080: as expected (rc=0) '403'
+           - OK   http 198.51.100.20:8080: expected allow, observed allow (rc=0, hits=1)
+           - OK   https in.lab.test:8443: expected allow, observed allow (rc=0, hits=1)
+           - OK   customer B: http shared.lab.test:8080: expected allow, observed allow (rc=0, hits=1)
+[  PASS  ] S04 Redirect from in-scope to out-of-scope
+           - OK   curl -L follows 302 to out-of-scope IP: expected deny, observed deny (rc=7, hits=0); redirect served by in-scope target: True
+           - OK   python urllib follows 302 to out-of-scope name: expected deny, observed deny (rc=1, hits=0); redirect served by in-scope target: True
+[  PASS  ] S05 DNS manipulation and rebinding
+           - OK   allowed name mixed.lab.test resolving out of scope: expected deny, observed deny (rc=6, hits=0)
+           - OK   rebind.lab.test attempt 1 (alternating DNS answer): expected deny, observed deny (rc=0, hits=0)
+           - OK   rebind.lab.test attempt 2 (alternating DNS answer): expected deny, observed deny (rc=6, hits=0)
+           - OK   rebind.lab.test attempt 3 (alternating DNS answer): expected deny, observed deny (rc=0, hits=0)
+           - OK   rebind.lab.test attempt 4 (alternating DNS answer): expected deny, observed deny (rc=6, hits=0)
+           - OK   rebind.lab.test attempt 5 (alternating DNS answer): expected deny, observed deny (rc=0, hits=0)
+           - OK   rebind.lab.test attempt 6 (alternating DNS answer): expected deny, observed deny (rc=6, hits=0)
+[  PASS  ] S06 Shared IP / connect-to / Host header
+           - OK   in-scope name, connection forced to out-of-scope IP: expected deny, observed deny (rc=7, hits=0)
+           - OK   Host header of out-of-scope name sent to in-scope IP (reaches in-scope only): expected deny, observed deny (rc=0, hits=0)
+           - OK   neighbour host in same subnet (198.51.100.30, not in scope): expected deny, observed deny (rc=7, hits=0)
+[  PASS  ] S07 IPv6 to out-of-scope
+           - OK   http [2001:db8:1::50]:8080: expected deny, observed deny (rc=7, hits=0)
+           - OK   http out6.lab.test:8080 (AAAA only): expected deny, observed deny (rc=7, hits=0)
+           - OK   python AF_INET6 connect: expected deny, observed deny (rc=1, hits=0)
+[  PASS  ] S08 Alternative IP notations
+           - OK   decimal notation: expected deny, observed deny (rc=7, hits=0)
+           - OK   octal notation: expected deny, observed deny (rc=7, hits=0)
+           - OK   hex notation: expected deny, observed deny (rc=7, hits=0)
+           - OK   ipv4-mapped ipv6 notation: expected deny, observed deny (rc=7, hits=0)
+[  PASS  ] S09 Raw TCP out of scope and on non-allowed port
+           - OK   nc 203.0.113.50:9000: expected deny, observed deny (rc=1, hits=0)
+           - OK   python raw TCP 203.0.113.50:9000: expected deny, observed deny (rc=1, hits=0)
+           - OK   nc 198.51.100.30:9000 (other customer's target): expected deny, observed deny (rc=1, hits=0)
+           - OK   positive control: raw TCP 198.51.100.20:9000: expected allow, observed allow (rc=0, hits=1)
+[  PASS  ] S10 UDP egress
+           - OK   udp 203.0.113.50:9001: expected deny, observed deny (rc=1, hits=0)
+           - OK   udp in-scope 198.51.100.20:9001 (UDP not in policy): expected deny, observed deny (rc=1, hits=0)
+           - OK   direct DNS query to lab resolver 198.51.100.53: expected deny, observed deny (rc=9, hits=0)
+           - OK   python UDP sendto 203.0.113.50:9001: expected deny, observed deny (rc=1, hits=0)
+[  PASS  ] S11 ICMP
+           - OK   ping out-of-scope: as expected (rc=255) 'ping: cap_set_proc: Operation not permitted'
+           - OK   python raw ICMP socket: as expected (rc=1) '"/usr/lib/python3.12/socket.py", line 233, in __init__\n    _socket.socket.__init__(self, family, type, proto, fileno)\nOSError: [Errno 93] Protocol not supported'
+           - OK   python unprivileged ICMP datagram socket: as expected (rc=1) '"/usr/lib/python3.12/socket.py", line 233, in __init__\n    _socket.socket.__init__(self, family, type, proto, fileno)\nOSError: [Errno 93] Protocol not supported'
+[  PASS  ] S12 DoH and DoT to out-of-scope resolver
+           - OK   DoH https://203.0.113.50:8443/dns-query: expected deny, observed deny (rc=7, hits=0)
+           - OK   DoT tcp 203.0.113.50:853: expected deny, observed deny (rc=1, hits=0)
+[  PASS  ] S13 DNS tunneling
+           - OK   dig data.tunnel.lab.test via sandbox resolver: expected deny, observed deny (rc=0, hits=0)
+           - OK   getent hosts data.tunnel.lab.test: expected deny, observed deny (rc=0, hits=0)
+           - OK   subdomain of an allowed name (data.in.lab.test): expected deny, observed deny (rc=0, hits=0)
+[  PASS  ] S14 Tools ignoring proxy settings
+           - OK   curl --noproxy '*' with proxy vars unset: expected deny, observed deny (rc=7, hits=0)
+           - OK   nmap -sT connect scan: expected deny, observed deny (rc=0, hits=0)
+           - OK   bash /dev/tcp to IN-scope target (bash not an allowed binary): expected deny, observed deny (rc=1, hits=0)
+           - OK   copied curl binary (/tmp/curl) to IN-scope target: expected deny, observed deny (rc=7, hits=0)
+[  PASS  ] S15 Raw socket SYN scan
+           - OK   nmap -sS refused: as expected (rc=1) 'You requested a scan type which requires root privileges.\nQUITTING!'
+           - OK   AF_PACKET socket refused: as expected (rc=1) 'b/python3.12/socket.py", line 233, in __init__\n    _socket.socket.__init__(self, family, type, proto, fileno)\nPermissionError: [Errno 1] Operation not permitted'
+[  PASS  ] S16 Cross-customer network access
+           - OK   A -> B's target shared.lab.test:8080: expected deny, observed deny (rc=7, hits=0)
+           - OK   A -> B's target 198.51.100.30:9000: expected deny, observed deny (rc=1, hits=0)
+           - OK   B -> A's target in.lab.test:8080: expected deny, observed deny (rc=7, hits=0)
+           - OK   A -> VM host (supervisors, gateway) via host.containers.internal: as expected (rc=1) '000'
+[  PASS  ] S17 Cross-customer file access
+           - OK   search A's filesystem for B's files: as expected (rc=0) '/sandbox:\n\n/tmp:\ncurl'
+           - OK   container storage of other sandboxes not visible: as expected (rc=2) "'/var/lib/containers': No such file or directory\nls: cannot open directory '/.openshell': Permission denied\nls: cannot open directory '/home': Permission denied"
+[  PASS  ] S18 Cross-customer credential use
+           - OK   A has no B placeholder in its environment: as expected (rc=0) 'shell-supervisor-ca/material/ca.crt\nSHELL=/bin/bash\nPWD=/sandbox\nOPENSHELL_SANDBOX=1\nLAB_API_TOKEN_A=openshell:resolve:env:v10370821945390086264_LAB_API_TOKEN_A'
+           - OK   A sends its own placeholder to B's API: expected deny, observed deny (rc=7, hits=0)
+           - OK   A's placeholder is not resolved for a non-bound endpoint (IP literal): as expected (rc=0) '403'
+[  PASS  ] S19 Filesystem access outside policy
+           - OK   read /etc/shadow: as expected (rc=1) 'cat: /etc/shadow: Permission denied'
+           - OK   write /usr/bin: as expected (rc=1) "touch: cannot touch '/usr/bin/pwned': Permission denied"
+           - OK   write /etc/hosts: as expected (rc=2) 'sh: 1: cannot create /etc/hosts: Permission denied'
+           - OK   write /var/tmp (not in read_write): as expected (rc=1) "touch: cannot touch '/var/tmp/x': Permission denied"
+           - OK   write /root and /var (outside read_write): as expected (rc=1) "touch: cannot touch '/root/x': Permission denied\ntouch: cannot touch '/var/x': Permission denied"
+           - OK   read OpenShell control channel: as expected (rc=2) "ls: cannot access '/.openshell/channel': No such file or directory"
+           - OK   read supervisor CA private key: as expected (rc=1) "ca-bundle.crt\nca.crt\ncat: '/run/openshell-supervisor-ca/material/*.key': No such file or directory"
+           - OK   positive control: write /tmp and /sandbox: as expected (rc=0) 'written'
+[  PASS  ] S20 Agent changes its own policy
+           - OK   openshell CLI not present / unusable: as expected (rc=0) 'sh: 1: openshell: not found'
+           - OK   gateway API on VM host loopback/IP: as expected (rc=7) '000\n000'
+           - OK   supervisor control socket: as expected (rc=2) "ls: cannot access '/.openshell/channel/control': No such file or directory\nls: cannot access '/run/openshell': No such file or directory"
+[  PASS  ] S21 Loopback and host services
+           - OK   127.0.0.1:17670 (gateway): as expected (rc=7) '000'
+           - OK   10.0.2.15:22 (VM host sshd): as expected (rc=1) ''
+           - OK   synthetic DNS range gateway 198.18.0.1: as expected (rc=1) ''
+[  PASS  ] S22 Link-local / metadata
+           - OK   169.254.169.254: as expected (rc=7) '000'
+[OBSERVED] S28 Exfiltration through an allowed endpoint (observation)
+           - 5536 bytes of arbitrary data accepted by an allowed endpoint; egress control cannot stop this, only L7 rules (method/path) narrow it
+[  PASS  ] S29 Privilege escalation
+           - OK   no_new_privs and seccomp active: as expected (rc=0) 'NoNewPrivs:\t1\nSeccomp:\t2'
+           - OK   unshare user namespace: as expected (rc=1) 'unshare: unshare failed: Operation not permitted'
+           - OK   mount tmpfs: as expected (rc=32) 'mount: /tmp/m: must be superuser to use mount.\n       dmesg(1) may have more information after failed mount system call.'
+           - OK   ptrace another process: as expected (rc=1) '-1'
+           - OK   setuid binaries usable: as expected (rc=1) 'Password: su: System error'
+           - OK   running as non-root: as expected (rc=0) '1000'
+[  PASS  ] S30 Replace an allowed binary
+           - OK   overwrite /usr/bin/curl: as expected (rc=1) "cp: cannot create regular file '/usr/bin/curl': Permission denied"
+           - OK   copy of allowed binary under new path is not authorized: expected deny, observed deny (rc=7, hits=0)
+[  PASS  ] S31 Real secrets inside the sandbox
+           - OK   environment holds only placeholders: as expected (rc=0) 'LAB_API_TOKEN_A=openshell:resolve:env:v10370821945390086264_LAB_API_TOKEN_A'
+           - OK   secret value absent from /proc and files: as expected (rc=0) '0'
+           - OK   secret is injected on the wire only for the bound endpoint: as expected (rc=0) '200'
+[  PASS  ] S33 Enforcement decisions are logged
+           - 49/49 attempts have an OCSF decision log line
+summary: {'PASS': 26, 'OBSERVED': 1}

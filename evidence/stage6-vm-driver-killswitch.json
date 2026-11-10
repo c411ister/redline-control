@@ -1,0 +1,1 @@
+{"shared_supervisor_cgroup": "/user.slice/user-1000.slice/user@1000.service/app.slice/openshell-gateway.service", "before": {"ks_a": "200", "ks_b": "200"}, "after_l1": {"ks_a": "000", "ks_b": "200"}, "l1_apply_ms": 38, "l2_kill_ms": 236, "l2_processes_left": 0, "ks_b_after_l2": "200", "passed": true}
