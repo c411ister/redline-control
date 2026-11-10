@@ -1,7 +1,7 @@
 """SQLite storage. All SQL of the Control Plane lives in this module and store.py."""
 import sqlite3
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 DDL = """
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -136,5 +136,11 @@ def connect(path):
     conn.execute("PRAGMA foreign_keys = ON")
     conn.execute("PRAGMA journal_mode = WAL")
     conn.executescript(DDL)
+    # v4: runtime identity of each agent's sandbox, so the Kill Switch works without the gateway.
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(agents)")}
+    if "sandbox_id" not in cols:
+        conn.execute("ALTER TABLE agents ADD COLUMN sandbox_id TEXT")
+    if "providers" not in cols:
+        conn.execute("ALTER TABLE agents ADD COLUMN providers TEXT NOT NULL DEFAULT '[]'")
     conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', ?)", (str(SCHEMA_VERSION),))
     return conn
