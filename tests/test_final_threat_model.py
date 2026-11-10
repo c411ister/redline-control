@@ -94,6 +94,16 @@ class FinalThreatModel(unittest.TestCase):
             expected = {t for t, r in ROWS.items() if r["risk"] == level}
             self.assertEqual(listed, expected, level)
 
+    def test_implementation_status_rows(self):
+        section = FINAL.split("## 8. Implementation status")[1]
+        rows = re.findall(r"^\| (REQ-\d+) \| (\d+) \| (Implemented|Partial) \| (.+) \|$", section, re.M)
+        self.assertTrue(rows)
+        for req, stage, _, evidence in rows:
+            self.assertIn(req, REQS)
+            self.assertEqual(int(stage), REQS[req]["stage"], req)
+            for path in re.findall(r"`([\w./-]+\.(?:py|json|md))`", evidence):
+                self.assertTrue((ROOT / path).exists(), f"{req}: {path} missing")
+
     def test_open_questions_answered(self):
         decisions = FINAL.split("## 5.")[1].split("## 6.")[0]
         self.assertEqual(len(re.findall(r"^\| [1-5] \|", decisions, re.M)), 5)

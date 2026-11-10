@@ -10,3 +10,7 @@ documents/
 
 # Python
 __pycache__/
+
+# Python
+.venv/
+*.db

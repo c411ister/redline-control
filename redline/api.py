@@ -1,0 +1,159 @@
+"""HTTP API of the Control Plane. Bound to localhost only (REQ-13); operators authenticate with bearer tokens."""
+from typing import Optional
+
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
+
+from . import events
+from .db import connect
+from .reconcile import OpenShellRuntime, reconcile
+from .store import Conflict, Invalid, NotFound, Store
+
+# Which roles may call which group of endpoints.
+READ = {"admin", "operator", "auditor"}
+MANAGE_CUSTOMERS = {"admin"}
+MANAGE_OPERATIONS = {"admin", "operator"}
+
+
+class CustomerIn(BaseModel):
+    id: str = Field(max_length=32)
+    name: str = Field(max_length=200)
+
+
+class StatusIn(BaseModel):
+    status: str
+
+
+class OperationIn(BaseModel):
+    name: str = Field(max_length=32)
+    starts_at: str
+    ends_at: str
+
+
+class AgentIn(BaseModel):
+    name: str = Field(max_length=32)
+    role: str
+
+
+class OperatorIn(BaseModel):
+    username: str = Field(max_length=32)
+    role: str
+
+
+def create_app(db_path, runtime=None):
+    store = Store(connect(db_path))
+    runtime = runtime or OpenShellRuntime()
+    app = FastAPI(title="Redline Control", docs_url=None, redoc_url=None, openapi_url=None)
+    app.state.store = store
+
+    @app.exception_handler(NotFound)
+    async def _nf(_, e):
+        return JSONResponse({"error": "not_found", "detail": str(e)}, 404)
+
+    @app.exception_handler(Conflict)
+    async def _cf(_, e):
+        return JSONResponse({"error": "conflict", "detail": str(e)}, 409)
+
+    @app.exception_handler(Invalid)
+    async def _iv(_, e):
+        return JSONResponse({"error": "invalid", "detail": str(e)}, 422)
+
+    def require(roles):
+        def dep(request: Request):
+            auth = request.headers.get("authorization", "")
+            token = auth[7:] if auth.lower().startswith("bearer ") else ""
+            op = store.operator_for_token(token) if token else None
+            path = f"{request.method} {request.url.path}"
+            if op is None:
+                store.record(events.build("auth.access", actor="anonymous", target=path, action="authenticate",
+                                          decision="Deny", reason="missing or invalid token"))
+                raise HTTPException(401, "authentication required")
+            if op["role"] not in roles:
+                store.record(events.build("auth.access", actor=f"operator:{op['username']}", target=path,
+                                          action="authorize", decision="Deny", reason=f"role {op['role']} not allowed"))
+                raise HTTPException(403, "role not allowed")
+            return f"operator:{op['username']}"
+        return dep
+
+    # -- operators ---------------------------------------------------------------
+    @app.post("/operators", status_code=201)
+    def create_operator(body: OperatorIn, who=Depends(require(MANAGE_CUSTOMERS))):
+        token = store.create_operator(body.username, body.role, who)
+        return {"username": body.username, "role": body.role, "token": token}
+
+    @app.get("/operators")
+    def list_operators(who=Depends(require(MANAGE_CUSTOMERS))):
+        return store.list_operators()
+
+    @app.post("/operators/{username}/disable")
+    def disable_operator(username: str, who=Depends(require(MANAGE_CUSTOMERS))):
+        store.disable_operator(username, who)
+        return {"username": username, "disabled": True}
+
+    # -- customers ---------------------------------------------------------------
+    @app.post("/customers", status_code=201)
+    def create_customer(body: CustomerIn, who=Depends(require(MANAGE_CUSTOMERS))):
+        return store.create_customer(body.id, body.name, who)
+
+    @app.get("/customers")
+    def list_customers(who=Depends(require(READ))):
+        return store.list_customers()
+
+    @app.get("/customers/{cid}")
+    def get_customer(cid: str, who=Depends(require(READ))):
+        return store.get_customer(cid)
+
+    @app.post("/customers/{cid}/status")
+    def set_customer_status(cid: str, body: StatusIn, who=Depends(require(MANAGE_CUSTOMERS))):
+        return store.set_customer_status(cid, body.status, who)
+
+    # -- operations --------------------------------------------------------------
+    @app.post("/customers/{cid}/operations", status_code=201)
+    def create_operation(cid: str, body: OperationIn, who=Depends(require(MANAGE_OPERATIONS))):
+        return store.create_operation(cid, body.name, body.starts_at, body.ends_at, who)
+
+    @app.get("/operations")
+    def list_operations(customer_id: Optional[str] = None, who=Depends(require(READ))):
+        return store.list_operations(customer_id)
+
+    @app.get("/operations/{oid}")
+    def get_operation(oid: str, who=Depends(require(READ))):
+        return store.get_operation(oid)
+
+    @app.post("/operations/{oid}/activate")
+    def activate_operation(oid: str, who=Depends(require(MANAGE_OPERATIONS))):
+        return store.activate_operation(oid, who)
+
+    @app.post("/operations/{oid}/close")
+    def close_operation(oid: str, who=Depends(require(MANAGE_OPERATIONS))):
+        return store.close_operation(oid, who)
+
+    # -- agents ------------------------------------------------------------------
+    @app.post("/operations/{oid}/agents", status_code=201)
+    def register_agent(oid: str, body: AgentIn, who=Depends(require(MANAGE_OPERATIONS))):
+        return store.register_agent(oid, body.name, body.role, who)
+
+    @app.get("/operations/{oid}/agents")
+    def list_agents(oid: str, who=Depends(require(READ))):
+        store.get_operation(oid)
+        return store.list_agents(oid)
+
+    @app.post("/agents/{aid}/retire")
+    def retire_agent(aid: str, who=Depends(require(MANAGE_OPERATIONS))):
+        return store.retire_agent(aid, who)
+
+    # -- reconcile and events ----------------------------------------------------
+    @app.post("/reconcile")
+    def run_reconcile(who=Depends(require(MANAGE_OPERATIONS))):
+        try:
+            return reconcile(store, runtime, actor=who)
+        except (RuntimeError, ValueError) as e:
+            raise HTTPException(503, f"runtime unavailable: {e}")
+
+    @app.get("/events")
+    def list_events(customer_id: Optional[str] = None, operation_id: Optional[str] = None, limit: int = 500,
+                    who=Depends(require(READ))):
+        return store.list_events(customer_id, operation_id, limit)
+
+    return app

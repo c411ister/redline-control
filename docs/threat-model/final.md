@@ -164,3 +164,12 @@ No threat is Critical. The scope-escape and isolation threats that drove the spi
 - Raw SYN scans are impossible (no raw sockets); `nmap -sT` works against in-scope targets only.
 - HTTPS targets with private CAs need `tls: skip` (TH-38).
 - After a gateway crash, sandboxes report phase `Error` although they still run and enforce (TH-39).
+
+## 8. Implementation status
+
+Updated at the end of each stage. Threat ratings above stay as the stage 4 baseline.
+
+| Requirement | Stage | Status | Evidence |
+|---|---|---|---|
+| REQ-10 | 5 | Implemented | `redline/reconcile.py`; `tests/test_control_plane.py`; against OpenShell 0.1.7 after a gateway crash: `evidence/stage5-reconcile-openshell.json` |
+| REQ-13 | 5 | Implemented | API refuses non-loopback bind; individual operator accounts with admin/operator/auditor roles; tokens stored as hashes; no Control Plane credential is passed to sandboxes (`tests/test_control_plane.py`) |

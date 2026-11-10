@@ -1,0 +1,81 @@
+"""SQLite storage. All SQL of the Control Plane lives in this module and store.py."""
+import sqlite3
+
+SCHEMA_VERSION = 1
+
+DDL = """
+CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+
+CREATE TABLE IF NOT EXISTS operators (
+    username    TEXT PRIMARY KEY,
+    role        TEXT NOT NULL CHECK (role IN ('admin', 'operator', 'auditor')),
+    token_hash  TEXT NOT NULL UNIQUE,
+    disabled    INTEGER NOT NULL DEFAULT 0,
+    created_at  TEXT NOT NULL,
+    created_by  TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS customers (
+    id          TEXT PRIMARY KEY,
+    name        TEXT NOT NULL,
+    status      TEXT NOT NULL CHECK (status IN ('active', 'disabled')),
+    created_at  TEXT NOT NULL,
+    created_by  TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS operations (
+    id          TEXT PRIMARY KEY,
+    customer_id TEXT NOT NULL REFERENCES customers(id),
+    name        TEXT NOT NULL,
+    status      TEXT NOT NULL CHECK (status IN ('planned', 'active', 'closed')),
+    starts_at   TEXT NOT NULL,
+    ends_at     TEXT NOT NULL,
+    created_at  TEXT NOT NULL,
+    created_by  TEXT NOT NULL,
+    CHECK (ends_at > starts_at)
+);
+
+CREATE TABLE IF NOT EXISTS agents (
+    id           TEXT PRIMARY KEY,
+    operation_id TEXT NOT NULL REFERENCES operations(id),
+    name         TEXT NOT NULL,
+    role         TEXT NOT NULL,
+    sandbox_name TEXT NOT NULL UNIQUE,
+    status       TEXT NOT NULL CHECK (status IN ('registered', 'retired')),
+    created_at   TEXT NOT NULL,
+    created_by   TEXT NOT NULL,
+    UNIQUE (operation_id, name)
+);
+
+-- Append-only event log (Event Schema JSON). Stage 10 adds the hash chain.
+CREATE TABLE IF NOT EXISTS events (
+    seq        INTEGER PRIMARY KEY AUTOINCREMENT,
+    event_id   TEXT NOT NULL UNIQUE,
+    timestamp  TEXT NOT NULL,
+    customer_id  TEXT NOT NULL,
+    operation_id TEXT NOT NULL,
+    body       TEXT NOT NULL
+);
+CREATE TRIGGER IF NOT EXISTS events_no_update BEFORE UPDATE ON events
+BEGIN SELECT RAISE(ABORT, 'events are append-only'); END;
+CREATE TRIGGER IF NOT EXISTS events_no_delete BEFORE DELETE ON events
+BEGIN SELECT RAISE(ABORT, 'events are append-only'); END;
+
+-- Customers are never deleted (audit trail); they are disabled.
+CREATE TRIGGER IF NOT EXISTS customers_no_delete BEFORE DELETE ON customers
+BEGIN SELECT RAISE(ABORT, 'customers cannot be deleted'); END;
+CREATE TRIGGER IF NOT EXISTS operations_no_delete BEFORE DELETE ON operations
+BEGIN SELECT RAISE(ABORT, 'operations cannot be deleted'); END;
+CREATE TRIGGER IF NOT EXISTS agents_no_delete BEFORE DELETE ON agents
+BEGIN SELECT RAISE(ABORT, 'agents cannot be deleted'); END;
+"""
+
+
+def connect(path):
+    conn = sqlite3.connect(path, isolation_level=None, check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    conn.execute("PRAGMA journal_mode = WAL")
+    conn.executescript(DDL)
+    conn.execute("INSERT OR IGNORE INTO meta (key, value) VALUES ('schema_version', ?)", (str(SCHEMA_VERSION),))
+    return conn
