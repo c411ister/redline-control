@@ -6,46 +6,60 @@ Redline Control is designed for security firms that run autonomous AI agents dur
 
 ## Status
 
-Concept and design phase. There is no production code yet. The first milestone is a time-boxed spike that evaluates OpenShell as a candidate enforcement technology.
+Working prototype; all twelve stages of the engineering guideline are implemented and tested in a lab. Every claim below is backed by a test or by evidence in `evidence/` and `spike/results/`.
 
-## Goals
+- **Scope enforcement:** customer scopes are validated, approved by a second person and compiled into OpenShell rules; the applied policy is read back and compared. Out-of-scope HTTP/HTTPS, raw TCP, UDP, ICMP, DNS, IPv6, redirect and rebinding attempts are blocked.
+- **Customer isolation:** one sandbox per agent, MicroVM driver for customer sandboxes, zero cross-customer crossings in network, files, processes, credentials and resources.
+- **Kill switch:** network cut in 0.2–0.3 s, processes in 0.1–0.5 s, credentials unusable in 0.1–0.2 s, also while the OpenShell gateway is down.
+- **Audit:** hash-chained, append-only event log per customer and operation, authenticated checkpoints, OpenShell decisions ingested, tool use outside the Tool Gateway detected, KVKK-aware retention.
+- **Dashboard:** localhost web UI for operations, events, scope approval and the kill switch.
 
-Pentest agents should work fast and with autonomy, but only inside the boundaries a client has authorized. The project aims to provide:
+Open items are listed in `docs/threat-model/final.md` (implementation status) and in the ADRs.
 
-- **Scope enforcement.** Authorized IPs and domains are translated into machine-enforceable rules. Access outside the scope is blocked.
-- **Customer isolation.** Each customer's operation, agent team, scope, and credentials are separated from every other customer's.
-- **Auditing and intervention.** Every relevant event is recorded in a common event schema. A kill switch can cut network access, terminate the agent process, and revoke credentials.
-
-## Architecture overview
+## Architecture
 
 | Layer | Responsibility |
 |---|---|
-| **Control Plane** | Central management and control: customer and operation management, Scope Engine, Policy Engine, Tool Gateway, agent monitoring, Audit System, Kill Switch, Dashboard |
-| **Enforcement Layer** | Applies the rules at the Agent Runtime boundary: sandbox, process isolation, file access control, network/egress control |
-| **Agent Runtime** | The environment where agent teams run, under the firm's control, either locally or on a server |
+| **Control Plane** (`redline/`) | Customers, operations, agents and operators; Scope Engine and Policy Engine; Tool Gateway; Kill Switch; audit log; dashboard |
+| **Enforcement Layer** | NVIDIA OpenShell 0.1.7 (sandbox, Landlock, seccomp, egress proxy) plus an nftables egress cut and a runtime kill (ADR 0001) |
+| **Agent Runtime** | Agent sandboxes on the enforcement host; models are reached through per-customer OpenShell providers |
 
 Design notes:
 
-- The Dashboard is the user interface of the Control Plane.
-- The Tool Gateway is not a chokepoint for all network traffic. It governs tool calls; direct commands and network access are controlled at the sandbox and network layers.
-- The architecture is independent of any specific protocol (for example, MCP is not required).
-- OpenShell is a candidate under evaluation, not a committed dependency. The decision will be recorded in an ADR based on spike results.
+- The Tool Gateway is a policy decision point for tool calls; the sandbox and the network layer remain the security boundary.
+- The architecture is independent of any agent protocol (MCP is not required).
 - The platform records and controls agent actions. It does not claim visibility into an LLM's internal reasoning.
 
 ## Documentation
 
-- Engineering guideline (PDF): `docs/`
-- Architecture overview video: `docs/`
+- Architecture decisions: `docs/adr/` (0001 enforcement technology … 0009 integration)
+- Threat model: `docs/threat-model/` (preliminary, spike scenarios, final with requirements and implementation status)
+- Customer-facing residual risks: `docs/templates/roe-residual-risks.md`
+- Event format: `schema/event.schema.json`
 
-## Roadmap
+## Running it
 
-- [ ] Spike: evaluate OpenShell enforcement (HTTP/HTTPS, direct IP, IPv6, DNS, raw TCP/UDP, file access)
-- [ ] ADR: enforcement technology decision
-- [ ] Finalize the event schema
-- [ ] Design the Scope Engine and Policy Engine
-- [ ] First working prototype
+Requirements: Linux, Python 3.12+, Podman, KVM for the lab VM.
 
-Current work is tracked in the Issues tab.
+```sh
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python -m redline --db redline.db init --admin alice     # prints the admin token once
+.venv/bin/python -m redline --db redline.db serve                   # API and dashboard on http://127.0.0.1:8700/
+```
+
+Lab (an Ubuntu VM started without host root, with OpenShell, lab targets and the kill-switch helper):
+
+```sh
+lab/vm/up.sh && lab/vm/provision.sh                      # REDLINE_DRIVER=vm selects the MicroVM driver
+lab/vm/ssh.sh '~/cp/tests/integration/run_all.sh'        # every scripted integration check
+```
+
+Tests on the developer host:
+
+```sh
+for t in tests/test_*.py schema/test_schema.py; do .venv/bin/python $t; done
+.venv/bin/pip install -r requirements-dev.txt && .venv/bin/python tests/integration/dashboard_browser.py
+```
 
 ## Contributing workflow
 
