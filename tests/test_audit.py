@@ -287,6 +287,20 @@ class CorrelationTests(Base):
         findings = audit.correlate(self.store, agent["operation_id"])
         self.assertEqual([f["target"] for f in findings], ["203.0.113.50:22"])
 
+    def test_platform_endpoints_and_http_duplicates_are_skipped(self):
+        agent = self.store.get_agent(self.agents["acme"]["id"])
+        base = int(NOW.timestamp()) + 200
+        audit.ingest(self.store, agent, [
+            f"[{base}.000] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/bin/python3.12(0) -> api.deepseek.com:443",
+            f"[{base}.100] [sandbox] [OCSF ] [ocsf] HTTP:POST [INFO] ALLOWED POST https://api.deepseek.com/chat/completions",
+            f"[{base}.200] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/bin/python3.12(0) -> 10.0.2.15:8701",
+            f"[{base}.300] [sandbox] [OCSF ] [ocsf] NET:OPEN [MED] DENIED /usr/bin/python3.12(0) -> out.lab.test:8080",
+            f"[{base}.400] [sandbox] [OCSF ] [ocsf] HTTP:GET [INFO] ALLOWED GET http://in.lab.test:8080/app",
+            f"[{base}.500] [sandbox] [OCSF ] [ocsf] NET:OPEN [INFO] ALLOWED /usr/bin/python3.12(0) -> in.lab.test:8080"])
+        findings = audit.correlate(self.store, agent["operation_id"],
+                                   platform={"api.deepseek.com:443", "10.0.2.15:8701"})
+        self.assertEqual([f["target"] for f in findings], ["out.lab.test:8080", "in.lab.test:8080"])
+
 
 class AccessTests(Base):
     def setUp(self):
