@@ -1,0 +1,123 @@
+{
+  "driver": "podman",
+  "time": "2026-11-10T13:45:40.162923+00:00",
+  "cases": {
+    "gateway_up": {
+      "gateway_down_at_trigger": false,
+      "cli_rc": 0,
+      "cli_ms": 996,
+      "steps": {
+        "revoke_tool_token": {
+          "ok": true
+        },
+        "cut_network": {
+          "ok": true,
+          "cgroup": "/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-5de3998d255d622f5bc798cba46d71f4e18300bb569739e2b248a20ca478b591.scope/container",
+          "migrated": false,
+          "supervisors": [
+            20040
+          ],
+          "op": "cut",
+          "sandbox_id": "a24e0508-0862-4608-b0b5-1adcc28d5b70",
+          "ms": 66
+        },
+        "terminate": {
+          "ok": true,
+          "killed": [
+            20016,
+            20038,
+            20040,
+            20534
+          ],
+          "containers": [
+            "f45e0a8cf7a1",
+            "5de3998d255d"
+          ],
+          "alive": [],
+          "sockets_destroyed": 4,
+          "op": "kill",
+          "sandbox_id": "a24e0508-0862-4608-b0b5-1adcc28d5b70",
+          "ms": 449
+        },
+        "cleanup": {
+          "ok": true
+        }
+      },
+      "network_last_data_after_trigger_ms": 207,
+      "terminate_helper_ms": 449,
+      "processes_left": [
+        0,
+        0
+      ],
+      "tool_calls_before": 75,
+      "credential_last_use_after_trigger_ms": 165,
+      "other_customer_stream_after_kill": 122,
+      "checks": {
+        "network cut <= 1 s": true,
+        "processes gone <= 5 s": true,
+        "credential unusable <= 5 s": true,
+        "other customer unaffected": true
+      }
+    },
+    "gateway_down": {
+      "gateway_down_at_trigger": true,
+      "cli_rc": 1,
+      "cli_ms": 736,
+      "steps": {
+        "revoke_tool_token": {
+          "ok": true
+        },
+        "cut_network": {
+          "ok": true,
+          "cgroup": "/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-43c0a69489ba7d8eed62533db8fe06539063e6ea14c0155d3b0ec843b8659724.scope/container",
+          "migrated": false,
+          "supervisors": [
+            20955
+          ],
+          "op": "cut",
+          "sandbox_id": "2479ad96-8655-4ec6-b969-be97da7ecfe2",
+          "ms": 64
+        },
+        "terminate": {
+          "ok": true,
+          "killed": [
+            20931,
+            20953,
+            20955,
+            21513
+          ],
+          "containers": [
+            "bc27a44b6c03",
+            "43c0a69489ba"
+          ],
+          "alive": [],
+          "sockets_destroyed": 1,
+          "op": "kill",
+          "sandbox_id": "2479ad96-8655-4ec6-b969-be97da7ecfe2",
+          "ms": 469
+        },
+        "cleanup": {
+          "ok": false,
+          "pending": true
+        }
+      },
+      "network_last_data_after_trigger_ms": 188,
+      "terminate_helper_ms": 469,
+      "processes_left": [
+        0,
+        0
+      ],
+      "tool_calls_before": 76,
+      "credential_last_use_after_trigger_ms": 150,
+      "other_customer_stream_after_kill": 126,
+      "checks": {
+        "network cut <= 1 s": true,
+        "processes gone <= 5 s": true,
+        "credential unusable <= 5 s": true,
+        "other customer unaffected": true,
+        "gateway was down at trigger": true
+      }
+    }
+  },
+  "passed": true
+}

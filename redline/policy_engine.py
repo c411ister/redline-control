@@ -30,11 +30,13 @@ def platform_endpoints():
 
 
 class PolicyEngine:
-    def __init__(self, store, cli="openshell", runner=None, platform=None):
+    def __init__(self, store, cli="openshell", runner=None, platform=None, killswitch=None):
         self.store, self.cli = store, cli
         self.runner = runner or (lambda args: subprocess.run(args, capture_output=True, text=True, timeout=180))
         self.platform = platform_endpoints() if platform is None else set(platform)
         self.toolgw = ToolGateway(store)
+        # With a Kill Switch, expiry also cuts established connections immediately (REQ-07 + REQ-01).
+        self.killswitch = killswitch
 
     # ------------------------------------------------------------------ records
     def _row(self, oid, version):
@@ -159,7 +161,15 @@ class PolicyEngine:
                           (row["operation_id"], row["version"]))
                 self.store._emit(c, self._scope_event(op, row["version"], "expire", "Allow",
                                                       "scope validity ended; egress denied", by))
+            cut = None
+            if self.killswitch is not None:
+                agents = [a["id"] for a in self.store.list_agents(row["operation_id"]) if a["status"] == "registered"]
+                cut = self.killswitch.kill_agents(agents, by, mode="network", reason="scope expired")
             results = self.apply_to_operation(row["operation_id"], by)
+            if cut is not None:
+                for a in self.store.list_agents(row["operation_id"]):
+                    if a["status"] == "registered" and a.get("sandbox_id"):
+                        self.killswitch.helper("restore", a["sandbox_id"])
             expired.append({"operation_id": row["operation_id"], "version": row["version"], "sandboxes": results})
         return expired
 

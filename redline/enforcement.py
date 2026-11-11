@@ -90,9 +90,18 @@ class OpenShellEnforcer:
                 self.engine._set(agent["sandbox_name"], {})
                 self._event(agent, "provision", "Deny-FailClosed", "; ".join(problems)[:500], by)
                 raise RuntimeError(f"effective policy differs from the approved scope: {problems}")
+        sandbox_id = self.sandbox_id(agent["sandbox_name"])
+        self.store.set_agent_runtime(agent["id"], sandbox_id, providers)
         self._event(agent, "provision", "Allow", f"sandbox created ({self.driver})", by,
-                    driver=self.driver, providers=list(providers))
+                    driver=self.driver, providers=list(providers), sandbox_id=sandbox_id)
         return agent["sandbox_name"]
+
+    def sandbox_id(self, name):
+        p = self.runner([self.cli, "sandbox", "get", name])
+        for line in (p.stdout or "").splitlines():
+            if line.strip().startswith("Id:"):
+                return line.split(":", 1)[1].strip()
+        return None
 
     def deprovision(self, agent_id, by):
         agent = self.store.get_agent(agent_id)

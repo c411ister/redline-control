@@ -229,7 +229,8 @@ class Store:
                 raise Conflict(f"agent {name} exists in {oid}")
             # One sandbox per agent; the name ties the runtime sandbox to exactly one customer and operation.
             sandbox = f"rl-{oid[3:]}-{name}"
-            c.execute("INSERT INTO agents VALUES (?,?,?,?,?,'registered',?,?)",
+            c.execute("INSERT INTO agents (id, operation_id, name, role, sandbox_name, status, created_at, "
+                      "created_by) VALUES (?,?,?,?,?,'registered',?,?)",
                       (aid, oid, name, role, sandbox, events.utc_now(), by))
             self._emit(c, events.build("agent.change", actor=by, target=f"agent:{aid}", action="register",
                                        decision="Allow", reason=f"role {role}, sandbox {sandbox}",
@@ -260,6 +261,12 @@ class Store:
                                        decision="Allow", reason="agent retired", customer_id=agent["customer_id"],
                                        operation_id=agent["operation_id"]))
         return self.get_agent(aid)
+
+    def set_agent_runtime(self, aid, sandbox_id, providers):
+        """Record the OpenShell sandbox id and attached providers of a provisioned agent."""
+        with self.tx() as c:
+            c.execute("UPDATE agents SET sandbox_id=?, providers=? WHERE id=?",
+                      (sandbox_id, json.dumps(list(providers)), aid))
 
     # -- events --------------------------------------------------------------------
     def list_events(self, customer_id=None, operation_id=None, limit=500):

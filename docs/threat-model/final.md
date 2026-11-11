@@ -182,3 +182,6 @@ Updated at the end of each stage. Threat ratings above stay as the stage 4 basel
 | REQ-05 | 8 | Implemented | Validation in `redline/scope.py`; tests `tests/test_scope.py` |
 | REQ-06 | 8 | Implemented | Four-eyes approval bound to the preview hash; immutable versions (`redline/policy_engine.py`, `tests/test_scope.py`) |
 | REQ-07 | 8 | Implemented | `python -m redline tick` expires scopes and applies deny-all; Tool Gateway refuses after validity (`evidence/stage8-scope-openshell.json`) |
+| REQ-01 | 9 | Implemented | `redline/killswitch.py`; network 188–317 ms, processes 127–469 ms, credentials 133–165 ms, also with the gateway killed: `evidence/stage9-killswitch-podman.json`, `evidence/stage9-killswitch-vm.json` |
+| REQ-02 | 9 | Implemented | `redline/killhelper.py` (four fixed operations, UUID-only input, per-call log), single sudo rule; tests `tests/test_killswitch.py`; `docs/adr/0006-kill-switch.md` |
+| REQ-12 | 9 | Partial | Tool Gateway tokens revoked at the issuer; provider credentials unusable after the cut and removed with the sandbox; no rotation or expiry at the customer's issuer (`docs/adr/0006-kill-switch.md`) |

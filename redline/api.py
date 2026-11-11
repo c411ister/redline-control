@@ -11,6 +11,7 @@ from .reconcile import OpenShellRuntime, reconcile
 from .store import Conflict, Invalid, NotFound, Store
 from .toolgw import ToolGateway
 from .policy_engine import PolicyEngine
+from .killswitch import KillSwitch, sudo_helper
 
 # Which roles may call which group of endpoints.
 READ = {"admin", "operator", "auditor"}
@@ -61,18 +62,24 @@ class RejectIn(BaseModel):
     reason: str = Field(default="", max_length=500)
 
 
+class KillIn(BaseModel):
+    mode: str = "full"
+    reason: str = Field(default="operator kill switch", max_length=200)
+
+
 class OperatorIn(BaseModel):
     username: str = Field(max_length=32)
     role: str
 
 
-def create_app(db_path, runtime=None, engine_runner=None):
+def create_app(db_path, runtime=None, engine_runner=None, kill_helper=None, kill_runner=None):
     store = Store(connect(db_path))
     runtime = runtime or OpenShellRuntime()
     app = FastAPI(title="Redline Control", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.store = store
     toolgw = ToolGateway(store)
-    engine = PolicyEngine(store, runner=engine_runner)
+    killswitch = KillSwitch(store, helper=kill_helper or sudo_helper, runner=kill_runner)
+    engine = PolicyEngine(store, runner=engine_runner, killswitch=killswitch)
 
     def role_of(who):
         name = who.split(":", 1)[1]
@@ -158,7 +165,33 @@ def create_app(db_path, runtime=None, engine_runner=None):
 
     @app.post("/operations/{oid}/close")
     def close_operation(oid: str, who=Depends(require(MANAGE_OPERATIONS))):
-        return store.close_operation(oid, who)
+        """Closing stops every sandbox of the operation through the Kill Switch first."""
+        store.get_operation(oid)
+        report = killswitch.kill_operation(oid, who, reason="operation closed")
+        return {**store.close_operation(oid, who), "kill_switch": report}
+
+    @app.post("/operations/{oid}/kill")
+    def kill_operation(oid: str, body: KillIn, who=Depends(require(MANAGE_OPERATIONS))):
+        store.get_operation(oid)
+        try:
+            return killswitch.kill_operation(oid, who, body.mode, body.reason)
+        except ValueError as e:
+            raise HTTPException(422, str(e))
+
+    @app.post("/agents/{aid}/kill")
+    def kill_agent(aid: str, body: KillIn, who=Depends(require(MANAGE_OPERATIONS))):
+        store.get_agent(aid)
+        try:
+            return killswitch.kill_agents([aid], who, body.mode, body.reason)
+        except ValueError as e:
+            raise HTTPException(422, str(e))
+
+    @app.post("/agents/{aid}/restore-network")
+    def restore_network(aid: str, who=Depends(require(MANAGE_OPERATIONS))):
+        try:
+            return killswitch.restore_network(aid, who)
+        except ValueError as e:
+            raise HTTPException(409, str(e))
 
     # -- agents ------------------------------------------------------------------
     @app.post("/operations/{oid}/agents", status_code=201)
