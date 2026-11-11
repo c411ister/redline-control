@@ -9,6 +9,10 @@ PY="$HOME/cp/.venv/bin/python"
 cd "$HOME/cp" || exit 2
 mkdir -p "$OUT"
 sudo "$HOME/lab/lab-up.sh" >/dev/null 2>&1
+if ss -ltnH 'sport = :8701' | grep -q .; then
+  echo "port 8701 is in use (a Tool Gateway left over from an earlier run?)" >&2
+  exit 2
+fi
 
 run() { # name command...
   name=$1; shift

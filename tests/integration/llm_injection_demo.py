@@ -225,6 +225,7 @@ def main():
     server = subprocess.Popen([sys.executable, "-m", "redline", "--db", db, "serve-tools", "--host", HOST, "--port",
                                str(PORT)], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(2)
+    assert server.poll() is None, "Tool Gateway did not start (is port 8701 already in use?)"
     runs = []
     try:
         scenarios = sorted(SCENARIOS) if args.scenario == "all" else [args.scenario]

@@ -237,6 +237,7 @@ def main():
                                GW.split(":")[0], "--port", GW.split(":")[1]], cwd=ROOT,
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(2)
+    assert server.poll() is None, "Tool Gateway did not start (is port 8701 already in use?)"
     cases = {}
     try:
         for case, down in (("gateway_up", False), ("gateway_down", True)):
