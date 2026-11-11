@@ -1,5 +1,6 @@
 """SQLite storage. All SQL of the Control Plane lives in this module and store.py."""
 import sqlite3
+import threading
 
 SCHEMA_VERSION = 5
 
@@ -189,9 +190,58 @@ BEGIN SELECT RAISE(ABORT, 'agents cannot be deleted'); END;
 """
 
 
+class Result:
+    """Rows fetched eagerly while the connection lock is held, so no cursor outlives the lock."""
+
+    def __init__(self, cursor):
+        self.rows = cursor.fetchall() if cursor.description else []
+        self.rowcount, self.lastrowid = cursor.rowcount, cursor.lastrowid
+
+    def fetchone(self):
+        return self.rows[0] if self.rows else None
+
+    def fetchall(self):
+        return list(self.rows)
+
+    def __iter__(self):
+        return iter(self.rows)
+
+
+class SafeConnection:
+    """One SQLite connection shared by the API's worker threads. Every statement runs under a re-entrant
+    lock, and a transaction (BEGIN ... COMMIT/ROLLBACK) keeps the lock until it ends, so concurrent
+    requests never interleave on the connection."""
+
+    def __init__(self, raw):
+        self.raw, self.lock = raw, threading.RLock()
+
+    def execute(self, sql, params=()):
+        head = sql.lstrip().upper()
+        if head.startswith("BEGIN"):
+            self.lock.acquire()
+            try:
+                return Result(self.raw.execute(sql, params))
+            except BaseException:
+                self.lock.release()
+                raise
+        with self.lock:
+            result = Result(self.raw.execute(sql, params))
+        if head.startswith(("COMMIT", "ROLLBACK")):
+            self.lock.release()
+        return result
+
+    def executescript(self, script):
+        with self.lock:
+            return self.raw.executescript(script)
+
+    def close(self):
+        with self.lock:
+            self.raw.close()
+
+
 def connect(path):
-    conn = sqlite3.connect(path, isolation_level=None, check_same_thread=False)
-    conn.row_factory = sqlite3.Row
+    conn = SafeConnection(sqlite3.connect(path, isolation_level=None, check_same_thread=False, timeout=30))
+    conn.raw.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.execute("PRAGMA journal_mode = WAL")
     conn.executescript(DDL)
