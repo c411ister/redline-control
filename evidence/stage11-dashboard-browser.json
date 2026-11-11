@@ -1,0 +1,67 @@
+{
+  "checks": [
+    {
+      "check": "root redirects to the dashboard",
+      "passed": true
+    },
+    {
+      "check": "wrong token is refused",
+      "passed": true,
+      "error": "Sign-in failed: invalid token"
+    },
+    {
+      "check": "admin sees both customers' operations",
+      "passed": true
+    },
+    {
+      "check": "agents and scope versions shown",
+      "passed": true
+    },
+    {
+      "check": "XSS payloads from targets render as text",
+      "passed": true,
+      "injected_elements": 0
+    },
+    {
+      "check": "denied events are highlighted",
+      "passed": true
+    },
+    {
+      "check": "audit chain verified from the dashboard",
+      "passed": true,
+      "status": "intact \u00b7 22 events \u00b7 5 streams \u00b7 0 checkpoints"
+    },
+    {
+      "check": "scope rules reviewed and approved by a second person",
+      "passed": true
+    },
+    {
+      "check": "agent killed from the dashboard (network cut before kill)",
+      "passed": true,
+      "toast": "recon-1: done in 2 ms"
+    },
+    {
+      "check": "customer-scoped operator sees only her customer",
+      "passed": true
+    },
+    {
+      "check": "auditor gets no kill or ingest controls",
+      "passed": true
+    },
+    {
+      "check": "no script from data ran (no alert dialogs)",
+      "passed": true,
+      "alerts": []
+    },
+    {
+      "check": "no Content Security Policy violations by the dashboard",
+      "passed": true,
+      "violations": []
+    },
+    {
+      "check": "token is not kept after sign-out",
+      "passed": true
+    }
+  ],
+  "passed": true
+}

@@ -174,6 +174,32 @@ class TamperTests(Base):
             self.assertEqual(cli_main(["--db", self.db, "audit", "verify"]), 1)
 
 
+class ConcurrencyTests(Base):
+    def test_concurrent_requests_share_the_connection_safely(self):
+        """The API's worker threads share one connection; parallel dashboard requests must not collide."""
+        import threading
+        errors = []
+
+        def worker(i):
+            try:
+                for j in range(15):
+                    self.store.create_operation("globex", f"c-{i}-{j}", iso(NOW - timedelta(hours=1)),
+                                                iso(NOW + timedelta(days=1)), f"t{i}")
+                    self.store.list_events(limit=50)
+                    audit.heads(self.store.conn)
+            except Exception as e:  # collect, then fail the test with the first one
+                errors.append(repr(e))
+
+        threads = [threading.Thread(target=worker, args=(i,)) for i in range(8)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        self.assertEqual(errors, [])
+        self.assertEqual(len(self.store.list_operations("globex")), 1 + 8 * 15)
+        self.assertTrue(self.verify()["ok"])
+
+
 class ExportTests(Base):
     def test_export_is_scoped_and_verifiable(self):
         doc = audit.export(self.store, "acme")
