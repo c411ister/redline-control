@@ -12,7 +12,7 @@ DEB=openshell_0.1.7-1_amd64.deb
 SHA=c0bbac200db9a4cf691b0bc6dd23e1cf03c0e8156dd71f368ae6bf8e48405fe6
 
 # The tracked repository goes to ~/cp; the lab and spike files are also placed where earlier stages use them.
-git -C "$ROOT" ls-files -z | tar -C "$ROOT" --null -T - -cf - | "$SSH" 'rm -rf ~/cp.new && mkdir -p ~/cp.new && tar -C ~/cp.new -xf - && mkdir -p ~/cp && cp -r ~/cp.new/. ~/cp/ && rm -rf ~/cp.new && mkdir -p ~/lab ~/spike && cp -r ~/cp/lab/vm ~/lab/ && cp -r ~/cp/spike/. ~/spike/ && cp ~/lab/vm/target.py ~/lab/vm/lab-up.sh ~/lab/vm/lab-down.sh ~/lab/ && cp -r ~/lab/vm/sandbox-image ~/lab/'
+git -C "$ROOT" ls-files -z | tar -C "$ROOT" --null -T - -cf - | "$SSH" 'rm -rf ~/cp.new && mkdir -p ~/cp.new && tar -C ~/cp.new -xf - && mkdir -p ~/cp && cp -a ~/cp.new/. ~/cp/ && rm -rf ~/cp.new && mkdir -p ~/lab ~/spike && cp -r ~/cp/lab/vm ~/lab/ && cp -r ~/cp/spike/. ~/spike/ && cp ~/lab/vm/target.py ~/lab/vm/lab-up.sh ~/lab/vm/lab-down.sh ~/lab/ && cp -r ~/lab/vm/sandbox-image ~/lab/'
 
 "$SSH" "set -e
 if ! command -v openshell >/dev/null; then
