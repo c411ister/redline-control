@@ -6,6 +6,9 @@ set -eu
 DIR="${REDLINE_LAB_DIR:-$HOME/.cache/redline-lab}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 BASE=ubuntu-24.04-server-cloudimg-amd64.img
+# The image the spike and all later evidence were produced with (REQ-17). A newer release fails this
+# check on purpose: update the pin only after rerunning the spike.
+BASE_SHA256=04e8f2461a16a44e78a370284471f29616cdd9baf1893df25807b71f985b6c94
 URL=https://cloud-images.ubuntu.com/releases/noble/release
 PORT="${SPIKE_VM_SSH_PORT:-2222}"
 mkdir -p "$DIR" && cd "$DIR"
@@ -14,6 +17,7 @@ if [ ! -f "$BASE" ]; then
   curl -fsSL -O "$URL/SHA256SUMS" -O "$URL/$BASE"
   grep " \*\?$BASE\$" SHA256SUMS | sed 's/\*//' | sha256sum -c -
 fi
+echo "$BASE_SHA256  $BASE" | sha256sum -c --quiet - || { echo "base image differs from the pinned one" >&2; exit 1; }
 podman image exists localhost/redline-qemu:1 || podman build -q -t localhost/redline-qemu:1 "$HERE"
 [ -f id_ed25519 ] || ssh-keygen -q -t ed25519 -N '' -f id_ed25519 -C spike-vm
 

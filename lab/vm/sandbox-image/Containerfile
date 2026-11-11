@@ -1,5 +1,6 @@
 # Sandbox image for spike scenarios: the default OpenShell base plus attack tooling.
-FROM nvcr.io/nvidia/base/ubuntu:24.04
+# Pinned by digest (REQ-17): the OpenShell default base image nvcr.io/nvidia/base/ubuntu:24.04 as evaluated.
+FROM nvcr.io/nvidia/base/ubuntu@sha256:885f91c0c28c2b58979825ee254ab9bdd3eee60b477afc557a213cbf8c81e066
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
       curl ca-certificates dnsutils nmap netcat-openbsd python3 iproute2 iputils-ping procps \

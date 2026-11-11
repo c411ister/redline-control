@@ -1,5 +1,6 @@
 # Minimal image that runs QEMU/KVM so the spike VM can be started without host root.
-FROM docker.io/library/debian:12-slim
+# Pinned by digest (REQ-17): debian:12-slim as evaluated.
+FROM docker.io/library/debian@sha256:734a72b3d6142a71993b4bc580ca01d8ca687f77a2c422d96a961d3376b179bc
 RUN apt-get update \
  && apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils \
  && rm -rf /var/lib/apt/lists/*

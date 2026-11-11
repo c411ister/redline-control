@@ -15,7 +15,12 @@ import tempfile
 from . import events, policy
 from .store import Conflict, Invalid
 
-DEFAULT_IMAGE = os.environ.get("REDLINE_SANDBOX_IMAGE", "nvcr.io/nvidia/base/ubuntu:24.04")
+DEFAULT_IMAGE = os.environ.get(
+    "REDLINE_SANDBOX_IMAGE",
+    "nvcr.io/nvidia/base/ubuntu@sha256:885f91c0c28c2b58979825ee254ab9bdd3eee60b477afc557a213cbf8c81e066")
+# The only OpenShell version the spike evaluated (ADR 0001). Any other version must go through the spike
+# again before it is used for customer sandboxes (REQ-17).
+SUPPORTED_OPENSHELL = "0.1.7"
 
 
 def provider_prefix(customer_id):
@@ -39,12 +44,23 @@ class OpenShellEnforcer:
                                        customer_id=agent["customer_id"], operation_id=agent["operation_id"],
                                        source="enforcer", details=details or None))
 
+    def check_version(self):
+        p = self.runner([self.cli, "--version"])
+        version = (p.stdout or "").strip().split()[-1] if p.returncode == 0 and (p.stdout or "").strip() else "unknown"
+        if version != SUPPORTED_OPENSHELL:
+            raise Invalid(f"OpenShell {version} is not the evaluated version {SUPPORTED_OPENSHELL}; "
+                          "rerun the spike before using it (REQ-17)")
+        return version
+
     def provision(self, agent_id, by, network_policies=None, providers=(), image=None):
         """network_policies=None: the active scope of the operation (deny-all without one)."""
         agent = self.store.get_agent(agent_id)
         op = self.store.get_operation(agent["operation_id"])
         customer = self.store.get_customer(agent["customer_id"])
         try:
+            if not getattr(self, "_version_ok", False):
+                self.check_version()
+                self._version_ok = True
             if agent["status"] != "registered":
                 raise Conflict("agent is retired")
             if op["status"] != "active":
