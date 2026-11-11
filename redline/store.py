@@ -6,7 +6,7 @@ import secrets
 from contextlib import contextmanager
 from datetime import datetime, timezone
 
-from . import events
+from . import audit, events
 
 SLUG = re.compile(r"^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$")
 AGENT_ROLES = ("recon", "network", "web", "code-analysis", "verification")
@@ -64,9 +64,11 @@ class Store:
         self.conn.execute("COMMIT")
 
     def _emit(self, conn, event):
-        conn.execute("INSERT INTO events (event_id, timestamp, customer_id, operation_id, body) VALUES (?,?,?,?,?)",
-                     (event["event_id"], event["timestamp"], event["customer_id"], event["operation_id"],
-                      json.dumps(event)))
+        body = json.dumps(event)
+        cur = conn.execute("INSERT INTO events (event_id, timestamp, customer_id, operation_id, body) "
+                           "VALUES (?,?,?,?,?)", (event["event_id"], event["timestamp"], event["customer_id"],
+                                                  event["operation_id"], body))
+        audit.append(conn, cur.lastrowid, event, body)
         return event
 
     def record(self, event):
@@ -269,8 +271,12 @@ class Store:
                       (sandbox_id, json.dumps(list(providers)), aid))
 
     # -- events --------------------------------------------------------------------
-    def list_events(self, customer_id=None, operation_id=None, limit=500):
-        q, args = "SELECT body FROM events WHERE 1=1", []
+    def list_events(self, customer_id=None, operation_id=None, limit=500, customers=None):
+        """customers: restrict to these customer ids (customer-scoped operators); None = no restriction."""
+        q, args = "SELECT seq, body FROM events WHERE 1=1", []
+        if customers is not None:
+            q += f" AND customer_id IN ({','.join('?' * len(customers)) or 'NULL'})"
+            args.extend(customers)
         if customer_id:
             q += " AND customer_id=?"
             args.append(customer_id)
@@ -279,4 +285,8 @@ class Store:
             args.append(operation_id)
         q += " ORDER BY seq DESC LIMIT ?"
         args.append(min(max(int(limit), 1), 5000))
-        return [json.loads(r["body"]) for r in self.conn.execute(q, args)]
+        out = []
+        for r in self.conn.execute(q, args):
+            body = json.loads(r["body"])
+            out.append(body if body != {"redacted": True} else {"redacted": True, "seq": r["seq"]})
+        return out

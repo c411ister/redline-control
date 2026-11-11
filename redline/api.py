@@ -5,7 +5,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from . import events
+from . import audit, events
 from .db import connect
 from .reconcile import OpenShellRuntime, reconcile
 from .store import Conflict, Invalid, NotFound, Store
@@ -67,6 +67,14 @@ class KillIn(BaseModel):
     reason: str = Field(default="operator kill switch", max_length=200)
 
 
+class AssignIn(BaseModel):
+    customers: list
+
+
+class RetentionIn(BaseModel):
+    days: int
+
+
 class OperatorIn(BaseModel):
     username: str = Field(max_length=32)
     role: str
@@ -80,6 +88,29 @@ def create_app(db_path, runtime=None, engine_runner=None, kill_helper=None, kill
     toolgw = ToolGateway(store)
     killswitch = KillSwitch(store, helper=kill_helper or sudo_helper, runner=kill_runner)
     engine = PolicyEngine(store, runner=engine_runner, killswitch=killswitch)
+
+    def scope_of(who):
+        """None = all customers (admins, unassigned operators); otherwise the assigned customer ids."""
+        name = who.split(":", 1)[1]
+        if role_of(who) == "admin":
+            return None
+        rows = [r["customer_id"] for r in store.conn.execute(
+            "SELECT customer_id FROM operator_customers WHERE username=?", (name,))]
+        return rows or None
+
+    def require_customer(who, cid):
+        allowed = scope_of(who)
+        if allowed is not None and cid not in allowed:
+            store.record(events.build("auth.access", actor=who, target=f"customer:{cid}", action="read",
+                                      decision="Deny", reason="customer not assigned to operator"))
+            raise HTTPException(403, "customer not assigned to this operator")
+
+    def audit_read(who, what, customer_id=events.PLATFORM, operation_id=events.PLATFORM):
+        """Reading audit data is itself recorded (KVKK access logging), in the stream that was read."""
+        if operation_id != events.PLATFORM:
+            customer_id = store.get_operation(operation_id)["customer_id"]
+        store.record(events.build("auth.access", actor=who, target=what, action="audit-read", decision="Allow",
+                                  reason="audit data read", customer_id=customer_id, operation_id=operation_id))
 
     def role_of(who):
         name = who.split(":", 1)[1]
@@ -136,10 +167,12 @@ def create_app(db_path, runtime=None, engine_runner=None, kill_helper=None, kill
 
     @app.get("/customers")
     def list_customers(who=Depends(require(READ))):
-        return store.list_customers()
+        allowed = scope_of(who)
+        return [c for c in store.list_customers() if allowed is None or c["id"] in allowed]
 
     @app.get("/customers/{cid}")
     def get_customer(cid: str, who=Depends(require(READ))):
+        require_customer(who, cid)
         return store.get_customer(cid)
 
     @app.post("/customers/{cid}/status")
@@ -153,7 +186,8 @@ def create_app(db_path, runtime=None, engine_runner=None, kill_helper=None, kill
 
     @app.get("/operations")
     def list_operations(customer_id: Optional[str] = None, who=Depends(require(READ))):
-        return store.list_operations(customer_id)
+        allowed = scope_of(who)
+        return [o for o in store.list_operations(customer_id) if allowed is None or o["customer_id"] in allowed]
 
     @app.get("/operations/{oid}")
     def get_operation(oid: str, who=Depends(require(READ))):
@@ -257,6 +291,76 @@ def create_app(db_path, runtime=None, engine_runner=None, kill_helper=None, kill
     @app.get("/events")
     def list_events(customer_id: Optional[str] = None, operation_id: Optional[str] = None, limit: int = 500,
                     who=Depends(require(READ))):
-        return store.list_events(customer_id, operation_id, limit)
+        if customer_id:
+            require_customer(who, customer_id)
+        if operation_id:
+            require_customer(who, store.get_operation(operation_id)["customer_id"])
+        audit_read(who, "events", customer_id or events.PLATFORM, operation_id or events.PLATFORM)
+        return store.list_events(customer_id, operation_id, limit, customers=scope_of(who))
+
+    # -- audit (stage 10) ---------------------------------------------------------
+    @app.get("/audit/verify")
+    def audit_verify(who=Depends(require({"admin", "auditor"}))):
+        if scope_of(who) is not None:
+            raise HTTPException(403, "full verification needs an unscoped auditor or an admin")
+        audit_read(who, "audit:verify")
+        return audit.verify(store, audit.load_key(db_path))
+
+    @app.post("/audit/checkpoint", status_code=201)
+    def audit_checkpoint(who=Depends(require({"admin"}))):
+        return audit.checkpoint(store, audit.load_key(db_path))
+
+    @app.get("/audit/export")
+    def audit_export(customer_id: str, operation_id: Optional[str] = None, who=Depends(require(READ))):
+        require_customer(who, customer_id)
+        store.get_customer(customer_id)
+        audit_read(who, f"audit:export:{customer_id}", customer_id, operation_id or events.PLATFORM)
+        return audit.export(store, customer_id, operation_id)
+
+    @app.post("/operations/{oid}/audit/ingest")
+    def audit_ingest(oid: str, who=Depends(require(MANAGE_OPERATIONS))):
+        op = store.get_operation(oid)
+        require_customer(who, op["customer_id"])
+        added = {}
+        for a in store.list_agents(oid):
+            try:
+                added[a["sandbox_name"]] = audit.ingest_from_openshell(store, a)
+            except RuntimeError as e:
+                added[a["sandbox_name"]] = f"failed: {e}"
+        return added
+
+    @app.get("/operations/{oid}/audit/correlation")
+    def audit_correlation(oid: str, who=Depends(require(READ))):
+        op = store.get_operation(oid)
+        require_customer(who, op["customer_id"])
+        audit_read(who, f"audit:correlation:{oid}", op["customer_id"], oid)
+        return audit.correlate(store, oid)
+
+    @app.put("/customers/{cid}/retention")
+    def set_retention(cid: str, body: RetentionIn, who=Depends(require(MANAGE_CUSTOMERS))):
+        try:
+            audit.set_retention(store, cid, body.days, who)
+        except ValueError as e:
+            raise HTTPException(422, str(e))
+        return {"customer_id": cid, "days": body.days}
+
+    @app.post("/audit/retention")
+    def run_retention(who=Depends(require(MANAGE_CUSTOMERS))):
+        return audit.apply_retention(store, who)
+
+    @app.put("/operators/{username}/customers")
+    def assign_customers(username: str, body: AssignIn, who=Depends(require(MANAGE_CUSTOMERS))):
+        for cid in body.customers:
+            store.get_customer(cid)
+        with store.tx() as c:
+            if not c.execute("SELECT 1 FROM operators WHERE username=?", (username,)).fetchone():
+                raise NotFound(f"operator {username}")
+            c.execute("DELETE FROM operator_customers WHERE username=?", (username,))
+            for cid in body.customers:
+                c.execute("INSERT INTO operator_customers VALUES (?,?)", (username, cid))
+            store._emit(c, events.build("operator.change", actor=who, target=f"operator:{username}",
+                                        action="assign-customers", decision="Allow",
+                                        reason=f"customers {sorted(body.customers) or 'all'}"))
+        return {"username": username, "customers": sorted(body.customers)}
 
     return app

@@ -44,6 +44,10 @@ def main(argv=None):
     target.add_argument("--operation")
     kill.add_argument("--mode", choices=["full", "network"], default="full")
     kill.add_argument("--by", default="cli")
+    au = sub.add_parser("audit", help="audit chain: verify, checkpoint, ingest OpenShell logs, retention")
+    au.add_argument("action", choices=["verify", "checkpoint", "ingest", "retention"])
+    au.add_argument("--operation", help="ingest: operation whose sandboxes are read")
+    au.add_argument("--export-to", help="checkpoint: also append it to this external file")
     tools = sub.add_parser("serve-tools", help="run the agent-facing Tool Gateway on one specific address")
     tools.add_argument("--host", required=True)
     tools.add_argument("--port", type=int, default=8701)
@@ -80,6 +84,21 @@ def main(argv=None):
                   else ks.kill_operation(args.operation, by, args.mode))
         print(json.dumps(report, indent=2))
         return 0 if all(st.get("ok") for a in report["agents"].values() for st in a["steps"].values()) else 1
+    elif args.cmd == "audit":
+        from . import audit
+        store = Store(connect(args.db))
+        if args.action == "verify":
+            result = audit.verify(store, audit.load_key(args.db, create=False))
+        elif args.action == "checkpoint":
+            result = audit.checkpoint(store, audit.load_key(args.db), args.export_to)
+        elif args.action == "ingest":
+            if not args.operation:
+                sys.exit("--operation is required for ingest")
+            result = {a["sandbox_name"]: audit.ingest_from_openshell(store, a) for a in store.list_agents(args.operation)}
+        else:
+            result = audit.apply_retention(store, "cli")
+        print(json.dumps(result, indent=2))
+        return 0 if result.get("ok", True) else 1
     elif args.cmd == "reconcile":
         report = reconcile(Store(connect(args.db)), OpenShellRuntime(), actor="cli")
         print(json.dumps(report, indent=2))
