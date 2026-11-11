@@ -9,7 +9,7 @@ import json
 # Model APIs are reached only through an OpenShell provider/inference route with a per-customer key
 # (REQ-15). A plain network rule to these hosts would bypass the credential placeholder.
 LLM_API_HOSTS = {"api.anthropic.com", "api.openai.com", "generativelanguage.googleapis.com",
-                 "api.mistral.ai", "api.cohere.com"}
+                 "api.mistral.ai", "api.cohere.com", "api.deepseek.com"}
 
 BASELINE = {
     "version": 1,

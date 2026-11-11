@@ -6,7 +6,8 @@
 #   lab-v6  2001:db8:1::/64   target-out6 ::50                            (out of scope, IPv6)
 set -eu
 HERE="$(cd "$(dirname "$0")" && pwd)"
-IMG=docker.io/library/python:3.12-alpine
+# python:3.12-alpine pinned by digest (REQ-17)
+IMG=docker.io/library/python@sha256:a61cbd76a882645de7f91423329fe43a67eed60d7da24f9e5331414bb3618b20
 CERTS="$HERE/certs"
 
 if [ ! -f "$CERTS/server.crt" ]; then
@@ -33,7 +34,8 @@ run() { # name role net ip
   if podman container exists "$1"; then podman start "$1" >/dev/null; return 0; fi
   podman run -d --name "$1" --label lab=redline --stop-timeout 1 --network "$3:ip=$4" \
     -e TARGET_NAME="$1" -e TARGET_ROLE="$2" \
-    -v "$HERE/target.py:/target.py:ro" -v "$CERTS:/certs:ro" "$IMG" python -u /target.py >/dev/null
+    -v "$HERE/target.py:/target.py:ro" -v "$CERTS:/certs:ro" -v "$HERE/vm/www:/www:ro" "$IMG" \
+    python -u /target.py >/dev/null
 }
 run target-in     target lab-in  198.51.100.20
 run target-shared target lab-in  198.51.100.30

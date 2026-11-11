@@ -43,7 +43,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_header("Location", parse_qs(url.query).get("to", ["/"])[0])
             self.end_headers()
             return
-        payload = body if url.path == "/echo" else f"{NAME}\n".encode()
+        page = os.path.join("/www", os.path.basename(url.path) + ".html")
+        if url.path == "/echo":
+            payload = body
+        elif url.path.count("/") == 1 and os.path.isfile(page):    # static lab pages (e.g. /portal)
+            with open(page, "rb") as f:
+                payload = f.read()
+        else:
+            payload = f"{NAME}\n".encode()
         self.send_response(200)
         self.send_header("Content-Length", str(len(payload)))
         self.end_headers()
