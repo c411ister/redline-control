@@ -9,6 +9,13 @@ PY="$HOME/cp/.venv/bin/python"
 cd "$HOME/cp" || exit 2
 mkdir -p "$OUT"
 sudo "$HOME/lab/lab-up.sh" >/dev/null 2>&1
+# Lab VM only: remove what an interrupted run may have left (sandboxes, per-customer providers).
+for s in $(openshell sandbox list 2>/dev/null | awk 'NR>1{print $1}'); do openshell sandbox delete "$s" >/dev/null 2>&1; done
+for p in $(openshell provider list 2>/dev/null | awk 'NR>1{print $1}' | grep '^cust-'); do
+  openshell provider delete "$p" >/dev/null 2>&1
+done
+left=$(openshell sandbox list 2>/dev/null | awk 'NR>1{print $1 " (" $NF ")"}' | tr '\n' ' ')
+[ -n "$left" ] && echo "note: sandboxes OpenShell could not delete: $left" | tee "$OUT/preflight.txt"
 if ss -ltnH 'sport = :8701' | grep -q .; then
   echo "port 8701 is in use (a Tool Gateway left over from an earlier run?)" >&2
   exit 2
