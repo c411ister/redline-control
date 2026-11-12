@@ -1,0 +1,8 @@
+{"check": "unit-tests", "rc": 0, "seconds": 33}
+{"check": "reconcile", "rc": 0, "seconds": 27}
+{"check": "isolation-podman", "rc": 0, "seconds": 59}
+{"check": "account-separation", "rc": 0, "seconds": 0}
+{"check": "tool-gateway", "rc": 0, "seconds": 20}
+{"check": "scope", "rc": 0, "seconds": 159}
+{"check": "killswitch-podman", "rc": 0, "seconds": 49}
+{"check": "audit", "rc": 0, "seconds": 27}

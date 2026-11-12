@@ -1,0 +1,17 @@
+provisioned rl-8eddcb63-recon-1 (podman) in 1.5 s
+provisioned rl-e8ce31f1-recon-1 (podman) in 1.3 s
+[PASS] crossing network acme -> globex (http by name, raw tcp, python socket) 0 deliveries at target-shared
+[PASS] control  network acme -> own target 4 deliveries
+[PASS] crossing network globex -> acme (http by name, raw tcp, python socket) 0 deliveries at target-in
+[PASS] control  network globex -> own target 4 deliveries
+[PASS] crossing files of globex visible in acme 0
+[PASS] crossing processes of globex visible in acme 0
+[PASS] control  globex sees its own file and process /sandbox/globex-private.txt
+1
+[PASS] crossing globex credential variable present in acme LAB_API_TOKEN_A=openshell:resolve:env:v8328260609064973545_LAB_API_TOKEN_A
+[PASS] crossing any real secret readable inside acme 0
+[PASS] crossing credential of one customer used at the other's API 0 requests carried a secret
+[PASS] control  acme credential injected for acme's API 1 requests
+[PASS] crossing acme resource exhaustion degrades globex globex 60/60 requests ok; acme memory: Killed; acme disk: wrote 4096 MiB
+[FAIL] control  per-sandbox disk limit enforced wrote 4096 MiB
+crossings=0 failed_controls=['per-sandbox disk limit enforced']

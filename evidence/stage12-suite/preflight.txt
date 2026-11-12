@@ -1,0 +1,1 @@
+note: sandboxes OpenShell could not delete: rl-499d4ca4-recon-1 (Provisioning) rl-5efb6a9a-recon-1 (Deleting) rl-19f39766-recon-1 (Deleting) 

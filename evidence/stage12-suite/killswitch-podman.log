@@ -1,0 +1,3 @@
+gateway_up {"network cut <= 1 s": true, "processes gone <= 5 s": true, "credential unusable <= 5 s": true, "other customer unaffected": true}
+gateway_down {"network cut <= 1 s": true, "processes gone <= 5 s": true, "credential unusable <= 5 s": true, "other customer unaffected": true, "gateway was down at trigger": true}
+passed

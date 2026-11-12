@@ -1,0 +1,10 @@
+[PASS] tool run through the gateway {"rc": 0}
+[PASS] OpenShell decisions ingested {"added": 7, "sample": [["10.0.2.15:8701", "Allow"], ["198.51.100.20:9000", "Allow"], ["203.0.113.50:8080", "Deny"], ["http://10.0.2.15:8701/v1/tool-calls", "Al
+[PASS] ingested events carry the scope version {"versions": ["v1"]}
+[PASS] ingestion is idempotent {}
+[PASS] activity without a tool call is flagged (direct nmap and curl) {"findings": [["198.51.100.20:9000", "Allow"], ["203.0.113.50:8080", "Deny"]]}
+[PASS] activity through the gateway is not flagged {"allowed": 2}
+[PASS] chain and checkpoint verify {"events": 19, "streams": 2, "checkpoints": 1}
+[PASS] customer export verifies on its own {"events": 18}
+[PASS] tampering with the database file is detected {"problems": ["acme/op-9e563bf2#18: event body was modified"]}
+passed

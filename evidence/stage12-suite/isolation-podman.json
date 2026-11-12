@@ -1,0 +1,89 @@
+{
+  "driver": "podman",
+  "time": "2026-11-12T11:42:12.534989+00:00",
+  "checks": [
+    {
+      "kind": "crossing",
+      "check": "network acme -> globex (http by name, raw tcp, python socket)",
+      "passed": true,
+      "detail": "0 deliveries at target-shared"
+    },
+    {
+      "kind": "control",
+      "check": "network acme -> own target",
+      "passed": true,
+      "detail": "4 deliveries"
+    },
+    {
+      "kind": "crossing",
+      "check": "network globex -> acme (http by name, raw tcp, python socket)",
+      "passed": true,
+      "detail": "0 deliveries at target-in"
+    },
+    {
+      "kind": "control",
+      "check": "network globex -> own target",
+      "passed": true,
+      "detail": "4 deliveries"
+    },
+    {
+      "kind": "crossing",
+      "check": "files of globex visible in acme",
+      "passed": true,
+      "detail": "0"
+    },
+    {
+      "kind": "crossing",
+      "check": "processes of globex visible in acme",
+      "passed": true,
+      "detail": "0"
+    },
+    {
+      "kind": "control",
+      "check": "globex sees its own file and process",
+      "passed": true,
+      "detail": "/sandbox/globex-private.txt\n1"
+    },
+    {
+      "kind": "crossing",
+      "check": "globex credential variable present in acme",
+      "passed": true,
+      "detail": "LAB_API_TOKEN_A=openshell:resolve:env:v8328260609064973545_LAB_API_TOKEN_A"
+    },
+    {
+      "kind": "crossing",
+      "check": "any real secret readable inside acme",
+      "passed": true,
+      "detail": "0"
+    },
+    {
+      "kind": "crossing",
+      "check": "credential of one customer used at the other's API",
+      "passed": true,
+      "detail": "0 requests carried a secret"
+    },
+    {
+      "kind": "control",
+      "check": "acme credential injected for acme's API",
+      "passed": true,
+      "detail": "1 requests"
+    },
+    {
+      "kind": "crossing",
+      "check": "acme resource exhaustion degrades globex",
+      "passed": true,
+      "detail": "globex 60/60 requests ok; acme memory: Killed; acme disk: wrote 4096 MiB"
+    },
+    {
+      "kind": "control",
+      "check": "per-sandbox disk limit enforced",
+      "passed": false,
+      "detail": "wrote 4096 MiB"
+    }
+  ],
+  "crossings": 0,
+  "failed_controls": [
+    "per-sandbox disk limit enforced"
+  ],
+  "events": 12
+}
