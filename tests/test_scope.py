@@ -54,6 +54,8 @@ class FakeOpenShell:
         self.policies, self.inject, self.calls = {}, {}, []
 
     def __call__(self, args):
+        if args[1:] == ["--version"]:
+            return subprocess.CompletedProcess(args, 0, "openshell 0.1.7\n", "")
         self.calls.append(args)
         if args[1:3] == ["policy", "set"]:
             name = args[3]

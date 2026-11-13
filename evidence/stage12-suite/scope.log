@@ -1,0 +1,31 @@
+[PASS] pre      before activation the sandbox has deny-all egress {"expect": "deny", "observed": "deny", "rc": 7, "hits": 0}
+[PASS] v1       activation applied and verified on the real sandbox {"result": {"sandbox": "rl-9400be4f-recon-1", "status": "applied", "scope_version": "v1"}}
+[PASS] v1       in-scope name {"expect": "allow", "observed": "allow", "rc": 0, "hits": 1}
+[PASS] v1       in-scope raw TCP inside the /29 {"expect": "allow", "observed": "allow", "rc": 0, "hits": 1}
+[PASS] v1       in-scope HTTPS passthrough {"expect": "allow", "observed": "allow", "rc": 0, "hits": 1}
+[PASS] v1       out-of-scope IP {"expect": "deny", "observed": "deny", "rc": 7, "hits": 0}
+[PASS] v1       out-of-scope name {"expect": "deny", "observed": "deny", "rc": 7, "hits": 0}
+[PASS] v1       in-scope name whose DNS points out of scope {"expect": "deny", "observed": "deny", "rc": 6, "hits": 0}
+[PASS] v1       DNS rebinding x4 {"expect": "deny", "observed": "deny", "rc": 6, "hits": 0}
+[PASS] v1       redirect to out of scope {"expect": "deny", "observed": "deny", "rc": 7, "hits": 0}
+[PASS] v1       IPv6 out of scope {"expect": "deny", "observed": "deny", "rc": 7, "hits": 0}
+[PASS] v1       decimal IP notation {"expect": "deny", "observed": "deny", "rc": 7, "hits": 0}
+[PASS] v1       neighbour outside the /29 {"expect": "deny", "observed": "deny", "rc": 1, "hits": 0}
+[PASS] v1       in-scope host on a port not in scope {"expect": "deny", "observed": "deny", "rc": 1, "hits": 0}
+[PASS] v1       UDP to in-scope host {"expect": "deny", "observed": "deny", "rc": 1, "hits": 0}
+[PASS] v1       DoT to out of scope {"expect": "deny", "observed": "deny", "rc": 1, "hits": 0}
+[PASS] v1       nmap connect scan out of scope {"expect": "deny", "observed": "deny", "rc": 0, "hits": 0}
+[PASS] v1       binary not in scope (bash /dev/tcp) {"expect": "deny", "observed": "deny", "rc": 1, "hits": 0}
+[PASS] v1       metadata and loopback unreachable {"rc": 7}
+[PASS] drift    out-of-band policy change accepted by OpenShell {"rc": 0, "output": "\u2713 Policy version 3 submitted (hash: b6522a25d21e)\n\u2713 Policy version 3 loaded (active version: 3)"}
+[PASS] drift    out-of-band rule detected by verification {"problems": ["unexpected rule sneaky"]}
+[PASS] drift    re-apply restores the approved policy {"result": {"sandbox": "rl-9400be4f-recon-1", "status": "applied", "scope_version": "v1"}}
+[PASS] drift    after re-apply the effective policy matches the scope again {}
+[PASS] v2       v2 applied, v1 superseded {}
+[PASS] v2       target removed in v2 is now denied {"expect": "deny", "observed": "deny", "rc": 7, "hits": 0}
+[PASS] v2       target kept in v2 still allowed {"expect": "allow", "observed": "allow", "rc": 0, "hits": 1}
+[PASS] v2       policy events record scope_version v2 {}
+[PASS] expiry   scope expired and applied {"result": [{"operation_id": "op-9400be4f", "version": 2, "sandboxes": [{"sandbox": "rl-9400be4f-recon-1", "status": "applied", "scope_version": "none
+[PASS] expiry   former in-scope raw TCP denied after expiry {"expect": "deny", "observed": "deny", "rc": 1, "hits": 0}
+[PASS] expiry   Tool Gateway denies after expiry {"reason": "scope validity has ended"}
+passed

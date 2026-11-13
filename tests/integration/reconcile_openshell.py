@@ -57,7 +57,10 @@ def main():
         sh(f"openshell sandbox delete {name}")
     expected = {("error_phase", running["sandbox_name"]), ("unmanaged", "rogue-box"),
                 ("not_running", idle["sandbox_name"])}
-    got = {(f["kind"], f["sandbox"]) for f in after["findings"]}
+    # Only this test's sandboxes count; other sandboxes on the host (e.g. left by an interrupted run) are
+    # reported by reconcile too, which is correct but not part of this check.
+    mine = {running["sandbox_name"], idle["sandbox_name"], "rogue-box"}
+    got = {(f["kind"], f["sandbox"]) for f in after["findings"] if f["sandbox"] in mine}
     result = {"before_crash": before, "after_crash": after, "expected": sorted(map(list, expected)),
               "passed": got == expected}
     print(json.dumps(result, indent=2))

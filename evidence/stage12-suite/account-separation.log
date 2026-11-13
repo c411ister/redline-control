@@ -1,0 +1,10 @@
+{"check": "read gateway TLS private keys", "result": "denied"}
+{"check": "list gateway TLS directory", "result": "denied"}
+{"check": "read gateway database", "result": "denied"}
+{"check": "read CLI client certificates", "result": "denied"}
+{"check": "use rootless podman socket", "result": "denied"}
+{"check": "read sandbox container storage", "result": "denied"}
+{"check": "call gateway API without client credentials", "result": "denied"}
+{"control": "gateway account lists TLS directory", "result": "ok"}
+{"control": "gateway account uses podman socket", "result": "ok"}
+{"control": "gateway account calls API with its client certificate", "result": "ok"}

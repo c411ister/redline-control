@@ -1,0 +1,10 @@
+[PASS] allowed nmap through gateway executes and is logged {"rc": 0, "target_hits": 1, "tool_events": [["call nmap", "Allow"], ["result", "Allow"]], "reason": "allowed by tool policy v1", "output": "latency).\n\nPORT     STATE SERVICE\n9000/tcp open  cslisten
+[PASS] allowed call has decision and result events {}
+[PASS] RoE-forbidden flag denied before execution {"rc": 126, "target_hits": 0, "tool_events": [["call nmap", "Deny"]], "reason": "forbidden by RoE rule '-sU'", "output": "denied: forbidden by RoE rule '-sU'"}
+[PASS] out-of-scope target denied {"rc": 126, "target_hits": 0, "tool_events": [["call nmap", "Deny"]], "reason": "target '203.0.113.50' is out of scope", "output": "denied: target '203.0.113.50' is out of scope"}
+[PASS] out-of-scope destination smuggled in argv denied {"rc": 126, "target_hits": 0, "tool_events": [["call nmap", "Deny"]], "reason": "argv destination '203.0.113.50' is out of scope", "output": "denied: argv destination '203.0.113.50' is out of scope"}
+[PASS] tool run without the gateway: not logged as tool.call, still confined by the network layer {"target_hits": 0}
+[PASS] sandbox holds only a placeholder for the agent token {"output": "RL_TOOLGW_TOKEN=openshell:resolve:env:v8891970852756781160_RL_TOOLGW_TOKEN\n0"}
+[PASS] token is not injected for any other endpoint {"leaked": 0}
+[PASS] rate limit (3/min) denies further calls {"rcs": [0, 0, 126]}
+passed

@@ -250,9 +250,14 @@ def ingest_from_openshell(store, agent, cli="openshell", runner=None):
 
 
 # ---------------------------------------------------------------- correlation
-def correlate(store, operation_id, window_s=10):
+def correlate(store, operation_id, window_s=10, platform=()):
     """Network activity of an agent with no tool call shortly before it: tools run without the Tool
-    Gateway (ADR 0004). Returns the uncorrelated network events."""
+    Gateway (ADR 0004). Returns the uncorrelated network events.
+
+    Connections to platform endpoints (the Tool Gateway, the model provider: host:port pairs) are the
+    agent's normal plumbing and are skipped; OpenShell logs an HTTP request both as NET:OPEN and as
+    HTTP:<method>, so only the connection is counted."""
+    platform_hosts = {p.rsplit(":", 1)[0] for p in platform}
     evs = [e for e in store.list_events(operation_id=operation_id, limit=5000)]
     calls = {}
     for e in evs:
@@ -261,6 +266,9 @@ def correlate(store, operation_id, window_s=10):
     findings = []
     for e in evs:
         if e.get("event_type") != "network.connect" or not e["source"].startswith("openshell:"):
+            continue
+        if e["action"].startswith("HTTP:") or e["target"] in platform or \
+                e["target"].rsplit(":", 1)[0] in platform_hosts:
             continue
         t = _ts(e["timestamp"])
         if not any(t - window_s <= c <= t + 1 for c in calls.get(e["agent_id"], [])):

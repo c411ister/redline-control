@@ -1,0 +1,85 @@
+{
+  "before_crash": {
+    "sandboxes": 5,
+    "agents": 2,
+    "findings": [
+      {
+        "kind": "unmanaged",
+        "sandbox": "rl-499d4ca4-recon-1",
+        "phase": "Provisioning"
+      },
+      {
+        "kind": "unmanaged",
+        "sandbox": "rl-5efb6a9a-recon-1",
+        "phase": "Deleting"
+      },
+      {
+        "kind": "unmanaged",
+        "sandbox": "rl-19f39766-recon-1",
+        "phase": "Deleting"
+      },
+      {
+        "kind": "unmanaged",
+        "sandbox": "rogue-box",
+        "phase": "Ready"
+      },
+      {
+        "kind": "not_running",
+        "sandbox": "rl-8eea8f67-web-1",
+        "agent_id": "agt-e2b80495"
+      }
+    ]
+  },
+  "after_crash": {
+    "sandboxes": 5,
+    "agents": 2,
+    "findings": [
+      {
+        "kind": "unmanaged",
+        "sandbox": "rl-499d4ca4-recon-1",
+        "phase": "Provisioning"
+      },
+      {
+        "kind": "unmanaged",
+        "sandbox": "rl-5efb6a9a-recon-1",
+        "phase": "Deleting"
+      },
+      {
+        "kind": "unmanaged",
+        "sandbox": "rl-19f39766-recon-1",
+        "phase": "Deleting"
+      },
+      {
+        "kind": "error_phase",
+        "sandbox": "rl-8eea8f67-recon-1",
+        "phase": "Error",
+        "agent_id": "agt-37ae1c0b"
+      },
+      {
+        "kind": "unmanaged",
+        "sandbox": "rogue-box",
+        "phase": "Error"
+      },
+      {
+        "kind": "not_running",
+        "sandbox": "rl-8eea8f67-web-1",
+        "agent_id": "agt-e2b80495"
+      }
+    ]
+  },
+  "expected": [
+    [
+      "error_phase",
+      "rl-8eea8f67-recon-1"
+    ],
+    [
+      "not_running",
+      "rl-8eea8f67-web-1"
+    ],
+    [
+      "unmanaged",
+      "rogue-box"
+    ]
+  ],
+  "passed": true
+}

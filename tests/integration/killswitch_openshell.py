@@ -12,6 +12,7 @@ Usage: ~/cp/.venv/bin/python tests/integration/killswitch_openshell.py --driver 
 import argparse
 import json
 import os
+import secrets
 import shlex
 import subprocess
 import sys
@@ -132,7 +133,8 @@ def setup(store, engine, enf, gw, now, tag):
         engine.approve(op["id"], sc["version"], "operator:carol", "operator", sc["preview_hash"])
         engine.activate(op["id"], sc["version"], "operator:bob")
         token = gw.issue_token(a["id"], "e2e")
-        prov = f"cust-{cust}-toolgw"
+        # Unique per run: OpenShell can keep a provider attached to a sandbox lost in a host crash.
+        prov = f"cust-{cust}-toolgw-{secrets.token_hex(3)}"
         sh(["openshell", "provider", "delete", prov])
         rc, out = sh(["openshell", "provider", "create", "--name", prov, "--type", "redline-toolgw",
                       "--credential", f"RL_TOOLGW_TOKEN={token}"])
@@ -237,6 +239,7 @@ def main():
                                GW.split(":")[0], "--port", GW.split(":")[1]], cwd=ROOT,
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(2)
+    assert server.poll() is None, "Tool Gateway did not start (is port 8701 already in use?)"
     cases = {}
     try:
         for case, down in (("gateway_up", False), ("gateway_down", True)):

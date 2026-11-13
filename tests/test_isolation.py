@@ -22,10 +22,12 @@ SCOPE = {"scope": {"endpoints": [{"host": "198.51.100.20", "port": 8080, "enforc
 
 
 class FakeRunner:
-    def __init__(self, rc=0):
-        self.calls, self.policies, self.rc = [], [], rc
+    def __init__(self, rc=0, version="0.1.7"):
+        self.calls, self.policies, self.rc, self.version = [], [], rc, version
 
     def __call__(self, args):
+        if args[1:] == ["--version"]:
+            return subprocess.CompletedProcess(args, 0, f"openshell {self.version}\n", "")
         self.calls.append(args)
         if "--policy" in args:
             self.policies.append(json.loads(Path(args[args.index("--policy") + 1]).read_text()))
@@ -109,6 +111,13 @@ class ProvisionTests(Base):
         enf = OpenShellEnforcer(self.store, runner=self.runner, driver="vm")
         enf.provision(self.agents["globex"]["id"], "t")
         self.assertNotIn("--memory", self.runner.calls[0])
+
+    def test_unevaluated_openshell_version_is_refused(self):
+        enf = OpenShellEnforcer(self.store, runner=FakeRunner(version="0.2.0"))
+        with self.assertRaises(Invalid) as cm:
+            enf.provision(self.agents["acme"]["id"], "t")
+        self.assertIn("rerun the spike", str(cm.exception))
+        self.assertIn("not the evaluated version", self.deny_events()[0]["reason"])
 
     def test_runtime_failure_is_recorded(self):
         enf = OpenShellEnforcer(self.store, runner=FakeRunner(rc=1))

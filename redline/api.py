@@ -374,7 +374,7 @@ def create_app(db_path, runtime=None, engine_runner=None, kill_helper=None, kill
         op = store.get_operation(oid)
         require_customer(who, op["customer_id"])
         audit_read(who, f"audit:correlation:{oid}", op["customer_id"], oid)
-        return audit.correlate(store, oid)
+        return audit.correlate(store, oid, platform=engine.platform)
 
     @app.put("/customers/{cid}/retention")
     def set_retention(cid: str, body: RetentionIn, who=Depends(require(MANAGE_CUSTOMERS))):

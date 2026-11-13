@@ -103,6 +103,7 @@ def main():
     server = subprocess.Popen([sys.executable, "-m", "redline", "--db", db, "serve-tools", "--host", HOST,
                                "--port", str(PORT)], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(3)
+    assert server.poll() is None, "Tool Gateway did not start (is port 8701 already in use?)"
     results = []
     try:
         enf = OpenShellEnforcer(store, image="localhost/spike-tools:1")
