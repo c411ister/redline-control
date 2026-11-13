@@ -31,6 +31,10 @@ NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,30}$")
 # Rejected outright / needs an admin's explicit acknowledgement (REQ-05).
 REJECT_BROADER = {4: 16, 6: 48}
 ACK_BROADER = {4: 24, 6: 64}
+# Address space a customer's internal network may use; worth a second look before approval. Python's
+# is_private would also flag documentation and other reserved ranges, so the list is explicit.
+PRIVATE = [ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10",
+                                             "fc00::/7")]
 TARGET_KEYS = {"name", "hosts", "ips", "ports", "tls", "justification"}
 SCOPE_KEYS = {"targets", "binaries", "tools", "forbidden_args", "valid_from", "valid_until"}
 
@@ -83,7 +87,7 @@ def validate(body, operation):
             if net.prefixlen < ACK_BROADER[net.version]:
                 warnings.append({"code": "broad_range", "target": name, "value": str(net),
                                  "detail": f"broader than /{ACK_BROADER[net.version]}; needs an admin approver"})
-            if net.is_private:
+            if any(net.version == p.version and net.subnet_of(p) for p in PRIVATE):
                 warnings.append({"code": "private_range", "target": name, "value": str(net),
                                  "detail": "private address space; confirm it belongs to the customer"})
             nets.append(str(net))

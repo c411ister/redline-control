@@ -1,8 +1,9 @@
 """HTTP API of the Control Plane. Bound to localhost only (REQ-13); operators authenticate with bearer tokens."""
+from pathlib import Path
 from typing import Optional
 
 from fastapi import Depends, FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
 from . import audit, events
@@ -116,6 +117,20 @@ def create_app(db_path, runtime=None, engine_runner=None, kill_helper=None, kill
         name = who.split(":", 1)[1]
         return next(o["role"] for o in store.list_operators() if o["username"] == name)
 
+    # Security headers on every response (dashboard and API). No inline scripts or styles are used,
+    # so the CSP can forbid them; the dashboard may only talk to this origin and cannot be framed.
+    @app.middleware("http")
+    async def security_headers(request, call_next):
+        response = await call_next(request)
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; "
+            "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
     @app.exception_handler(NotFound)
     async def _nf(_, e):
         return JSONResponse({"error": "not_found", "detail": str(e)}, 404)
@@ -144,6 +159,31 @@ def create_app(db_path, runtime=None, engine_runner=None, kill_helper=None, kill
                 raise HTTPException(403, "role not allowed")
             return f"operator:{op['username']}"
         return dep
+
+    # -- dashboard (stage 11) ------------------------------------------------------
+    dashboard = Path(__file__).resolve().parent / "dashboard"
+    media = {"index.html": "text/html", "app.js": "text/javascript", "style.css": "text/css"}
+
+    @app.get("/", include_in_schema=False)
+    def root():
+        return RedirectResponse("/dashboard/")
+
+    @app.get("/dashboard/", include_in_schema=False)
+    def dashboard_index():
+        return FileResponse(dashboard / "index.html", media_type="text/html")
+
+    @app.get("/dashboard/{name}", include_in_schema=False)
+    def dashboard_file(name: str):
+        if name not in media:                      # fixed allowlist: no path traversal
+            raise HTTPException(404, "not found")
+        return FileResponse(dashboard / name, media_type=media[name])
+
+    @app.get("/me")
+    def me(who=Depends(require(READ))):
+        name = who.split(":", 1)[1]
+        customers = [r["customer_id"] for r in store.conn.execute(
+            "SELECT customer_id FROM operator_customers WHERE username=? ORDER BY customer_id", (name,))]
+        return {"username": name, "role": role_of(who), "customers": customers if role_of(who) != "admin" else []}
 
     # -- operators ---------------------------------------------------------------
     @app.post("/operators", status_code=201)

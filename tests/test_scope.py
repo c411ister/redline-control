@@ -132,6 +132,8 @@ class ValidationTests(Base):
         self.assertEqual([x["code"] for x in w], ["broad_range"])
         _, w = validate(scope_body(targets=[{**t, "ips": ["10.20.30.0/24"]}]), self.op)
         self.assertEqual([x["code"] for x in w], ["private_range"])
+        # documentation and other public ranges are not flagged as private
+        self.assertEqual(validate(scope_body(), self.op)[1], [])
 
     def test_compile(self):
         sc, _ = validate(scope_body(), self.op)

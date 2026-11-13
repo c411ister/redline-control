@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Redline Control</title>
+<link rel="stylesheet" href="/dashboard/style.css">
+<script src="/dashboard/app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <h1>Redline Control</h1>
+  <div id="whoami" class="muted"></div>
+  <button id="logout" class="ghost" hidden>Sign out</button>
+</header>
+
+<section id="login" class="card narrow">
+  <h2>Operator sign-in</h2>
+  <p class="muted">Paste your operator token. It is kept only for this browser tab.</p>
+  <form id="login-form">
+    <label for="token">Token</label>
+    <input id="token" type="password" autocomplete="off" required>
+    <button type="submit">Sign in</button>
+    <p id="login-error" class="error" role="alert"></p>
+  </form>
+</section>
+
+<main id="app" hidden>
+  <nav class="sidebar card" aria-label="Operations">
+    <h2>Operations</h2>
+    <ul id="operations"></ul>
+    <div id="platform" hidden>
+      <h2>Audit integrity</h2>
+      <div id="verify-status" class="muted">not checked</div>
+      <div class="row">
+        <button id="verify" class="ghost">Verify chain</button>
+        <button id="checkpoint" class="ghost" hidden>Checkpoint</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="content">
+    <section id="empty" class="card"><p class="muted">Select an operation.</p></section>
+
+    <section id="operation" class="card" hidden>
+      <div class="row spread">
+        <div>
+          <h2 id="op-title"></h2>
+          <div id="op-meta" class="muted"></div>
+        </div>
+        <div class="row" id="op-actions">
+          <button id="ingest" class="ghost">Ingest OpenShell logs</button>
+          <button id="kill-op" class="danger">Kill operation</button>
+        </div>
+      </div>
+
+      <h3>Agents</h3>
+      <table>
+        <thead><tr><th>Agent</th><th>Role</th><th>Sandbox</th><th>Status</th><th></th></tr></thead>
+        <tbody id="agents"></tbody>
+      </table>
+
+      <h3>Scope versions</h3>
+      <table>
+        <thead><tr><th>Version</th><th>Status</th><th>Author</th><th>Approver</th><th>Valid until</th><th></th></tr></thead>
+        <tbody id="scopes"></tbody>
+      </table>
+      <div id="scope-detail" hidden>
+        <div class="row spread"><h3 id="scope-detail-title"></h3><button id="scope-close" class="ghost">Close</button></div>
+        <div id="scope-warnings" class="warn"></div>
+        <pre id="scope-rules"></pre>
+        <div class="row" id="scope-approve-row" hidden>
+          <span class="muted">Preview hash <code id="scope-hash"></code></span>
+          <label class="inline"><input type="checkbox" id="scope-ack"> acknowledge broad ranges</label>
+          <button id="scope-approve">Approve this version</button>
+        </div>
+      </div>
+
+      <h3>Tools run without the Tool Gateway</h3>
+      <ul id="correlation" class="plain"></ul>
+    </section>
+
+    <section class="card">
+      <div class="row spread">
+        <h2>Security events</h2>
+        <div class="row">
+          <label class="inline" for="f-decision">Decision</label>
+          <select id="f-decision"><option value="">all</option><option>Deny</option><option>Allow</option>
+            <option>Deny-FailClosed</option></select>
+          <label class="inline" for="f-type">Type</label>
+          <select id="f-type"><option value="">all</option></select>
+          <label class="inline"><input type="checkbox" id="auto" checked> auto-refresh</label>
+        </div>
+      </div>
+      <p id="events-scope" class="muted"></p>
+      <table class="events">
+        <thead><tr><th>Time (UTC)</th><th>Type</th><th>Decision</th><th>Actor</th><th>Target</th><th>Reason</th>
+          <th>Scope</th></tr></thead>
+        <tbody id="events"></tbody>
+      </table>
+    </section>
+  </div>
+</main>
+<p id="toast" role="status" hidden></p>
+</body>
+</html>
